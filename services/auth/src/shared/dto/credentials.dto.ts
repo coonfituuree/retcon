@@ -5,7 +5,7 @@ import { ApiProperty } from '@nestjs/swagger';
 export class CredentialsDto {
   @ApiProperty({ format: 'email' })
   @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.toLowerCase() : value,
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
   @IsEmail()
   @MaxLength(254)
