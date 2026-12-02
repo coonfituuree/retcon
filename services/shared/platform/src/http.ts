@@ -157,7 +157,6 @@ export async function bootstrap(module: Type, service: ServiceName) {
     exposedHeaders: ['x-request-id'],
   });
 
-  // express-session signs its own cookie; cookie-parser handles other cookies.
   app.use(cookieParser());
   app.use(
     session({

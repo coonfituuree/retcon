@@ -6,6 +6,7 @@ import {
   JoinColumn,
   ManyToOne,
   PrimaryColumn,
+  UpdateDateColumn,
 } from 'typeorm';
 import type { Role } from '@retcon/contracts';
 import { Organization } from '../../organizations/entities/organization.entity';
@@ -20,6 +21,7 @@ export class User {
   @Column({ type: 'varchar', length: 16 }) role!: Role;
   @Column({ type: 'boolean', default: true }) active!: boolean;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' }) createdAt!: Date;
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' }) updatedAt!: Date;
   @ManyToOne(() => Organization, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'tenant_id' })
   organization!: Organization;
