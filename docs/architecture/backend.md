@@ -34,7 +34,7 @@ docker compose ps
 docker compose logs -f auth
 ```
 
-I need Node.js >=22.14, pnpm 10.34.x and a running Docker installation with Compose v2. Setup generates random database, Redis and session secrets and a 3072-bit RSA key pair in .secrets. It preserves existing values and appends missing Redis/session settings to an existing .env. Neither .env nor private keys belong in Git or the image.
+I need Node.js >=22.14, pnpm 10.34.x and a running Docker installation with Compose v2. Setup generates random database, Redis and session secrets and a 3072-bit RSA key pair in .secrets. It preserves existing values and appends missing Auth integration settings to an existing .env. Neither .env nor private keys belong in Git or the image.
 
 The gateway exposes http://localhost:8080/api/v1. PostgreSQL is bound to localhost:5433, database retcon_auth and user retcon_auth; the password is in local .env. I stop with pnpm down, which preserves the volume. Changing an environment password does not rotate an already initialized PostgreSQL user's password.
 
@@ -56,7 +56,7 @@ await app.listen(
 );
 ```
 
-Providers receive ConfigService through constructor injection. My factory validates and transforms values with class-transformer / class-validator; the generic parameter alone does not convert strings. The namespaces are http, database, redis, session, jwt and auth.
+Providers receive ConfigService through constructor injection. My factory validates and transforms values with class-transformer / class-validator; the generic parameter alone does not convert strings. The namespaces include http, database, redis, session, jwt, auth and authFeatures.
 
 ConfigModule uses skipProcessEnv to prevent fallback to unvalidated values. Local dev loads .env through Node's --env-file; Compose supplies environment values. ignoreEnvFile prevents implicit duplicate loading. A standalone start therefore requires an already prepared environment.
 
@@ -64,20 +64,33 @@ I configure HTTP host, body size, timeouts, CORS, logging, throttling, database 
 
 ## Redis and browser-session middleware
 
-RedisService owns the standard node-redis client. It connects during Nest initialization, limits initial connection retries and command duration, reports connection failures without credentials, and closes the connection during application shutdown. After an established connection is lost, it keeps trying to reconnect; readiness fails until Redis returns. A failed startup closes the Nest application. Redis is a required runtime dependency even though the current login flow still uses JWT.
+RedisService owns the node-redis client. It connects during Nest initialization, limits initial retries and command duration, and reconnects after an established connection is lost. Readiness checks PostgreSQL and Redis.
 
-express-session uses connect-redis with resave=false and saveUninitialized=false. The middleware only persists sessions after application code adds session data. cookie-parser parses other cookies without a separate signing secret; express-session signs its own session ID using SESSION_SECRET.
+Express sessions use connect-redis. Credential sign-in and successful Google sign-in regenerate the session ID and set the Redis-backed cookie. Logout revokes the SQL session and removes the browser cookie. AccessGuard resolves the current session, user, organization and role for cookies and JWTs. RolesGuard applies route-specific role rules. Cookie-authenticated writes require an Origin from CORS_ORIGINS.
 
-SESSION_MAX_AGE accepts durations such as 7d through the ms package and becomes session.maxAgeMs in configuration. Boolean flags are converted in the configuration factory. A blank SESSION_DOMAIN produces a host-only cookie. SESSION_SECURE=false is for local HTTP; production requires secure and HttpOnly cookies, HTTPS and a correctly configured trusted proxy. SameSite=None requires secure cookies. Cross-origin browser requests also require credentials: "include" and an explicitly allowed origin; different sites require a suitable SameSite policy.
+SESSION_MAX_AGE accepts durations such as 7d and sets a fixed Redis lifetime. A blank SESSION_DOMAIN creates a host-only cookie. Local HTTP uses SESSION_SECURE=false. Production requires HTTPS, secure and HttpOnly cookies and a trusted proxy that reports the request scheme. Cross-origin browser calls use credentials: "include". For a frontend on a separate site, use SESSION_SAME_SITE=none with HTTPS. For Swagger writes on localhost, include the Swagger origin in CORS_ORIGINS.
 
-This middleware does not replace authentication: the current AccessGuard still accepts Bearer JWT only, and login does not populate req.session. A later rewrite must explicitly establish authenticated session data, regenerate the session ID at login, destroy the session and clear its cookie at logout, and protect cookie-authenticated state changes against CSRF. A browser-session cookie does not currently grant access to protected endpoints.
+## Email, Google OAuth and reCAPTCHA
+
+| Setting                                                 | Purpose                                                                                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| AUTH_REQUIRE_EMAIL_VERIFICATION                         | Require confirmation for new password accounts. Existing accounts can sign in and confirm their email when SMTP is configured. |
+| AUTH_FRONTEND_URL                                       | Frontend origin for confirmation, reset and OAuth result links.                                                                |
+| AUTH_PUBLIC_URL                                         | Public backend origin. Use http://localhost:8080 through Compose or http://localhost:3001 when running Auth directly.          |
+| MAIL_HOST, MAIL_PORT, MAIL_FROM                         | SMTP host, optional port and sender email. Defaults are 465 with implicit TLS and 587 with STARTTLS.                           |
+| MAIL_LOGIN, MAIL_PASSWORD                               | SMTP credentials if the mail server requires authentication.                                                                   |
+| MAIL_SECURE, MAIL_REQUIRE_TLS                           | Use implicit TLS or require STARTTLS.                                                                                          |
+| GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET                  | Enable Google OAuth. Register AUTH_PUBLIC_URL plus /api/v1/auth/oauth/callback/google as the callback in Google Cloud.         |
+| GOOGLE_RECAPTCHA_SECRET_KEY, GOOGLE_RECAPTCHA_HOSTNAMES | Enable reCAPTCHA v3 on credential and recovery routes. Supply a comma-separated list of eligible frontend hostnames.           |
+
+With a blank MAIL_HOST, the demo can use password sign-in and JWT refresh without SMTP. Email verification is required to enable email-based 2FA. Google OAuth uses authorization code flow, PKCE and a one-time state bound to the browser session. A configured Google account can be linked by a signed-in Retcon user. The initial sign-in for a new Google identity checks the registration flag and creates a separate organization.
 
 ## Security and operation
 
 I use bcrypt.hash / compare, with configurable cost 12 by default and a 72-byte password boundary. New passwords require at least 12 characters. JWT uses RS256 with issuer, audience, user, tenant, role, session and expiry. Refresh tokens are 48 random bytes encoded as hex; only SHA-256 lookup hashes are stored.
 
-Logout blocks refresh, while existing access tokens live until exp, normally at most 15 minutes. Refresh families have a fixed expiry, normally 30 days. Clients must serialize refresh requests: replay detection can revoke a session when concurrent requests reuse a token.
+Revocation invalidates browser sessions, JWTs and refresh tokens. Refresh families have a fixed lifetime, normally 30 days. Clients must serialize refresh requests because replay detection revokes a family when requests reuse a token.
 
 GET /api/v1/health/live checks the process; /health/ready on the same service prefix checks PostgreSQL and Redis. Gateway /health checks Nginx only. Logs include request IDs and omit bodies, query strings and credentials.
 
-TypeORM synchronize is enabled only for explicitly configured development. Production always disables it. I do not include SQL migrations or a custom migration runner; production schema preparation is a separate deployment prerequisite. Compose is a local demonstration environment, not an HA setup.
+TypeORM applies versioned migrations at startup under a PostgreSQL transaction lock, on both empty databases and existing Retcon databases. Schema synchronization is disabled in all environments. The Auth database user needs schema migration permissions.

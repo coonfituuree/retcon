@@ -41,14 +41,14 @@ I do not claim measured economic savings, environmental benefits or a new crypto
 
 The initial milestone covers identity, container accounting, offline capture, synchronization and conflict review. Its original scope deferred financial settlement, route planning, RFID equipment and a production HA platform. The [expanded future scope](docs/future/README.md) now includes settlements, deposits, delivery and collection planning, and a live supplier map. A complete ERP and advanced route optimization remain later possibilities; these plans do not change the current implementation status.
 
-| Area                           | Current status                                                                                                |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Identity backend               | Implemented: organizations, users, roles, registration, login, RS256 JWT, bcrypt, refresh rotation and logout |
-| Local backend environment      | Prepared: Auth, PostgreSQL, Redis and Nginx in Docker Compose, configuration examples and CI                  |
-| Accounting and synchronization | Planned project capabilities; their services are not included in the current working tree                     |
-| Client                         | Next.js scaffold exists; the working UI and offline queue are not implemented                                 |
-| Verification                   | Static checks are available; live API acceptance and business experiments require recorded runs               |
-| Research and review            | Written analysis and plans are available; interviews and supervisor feedback still require factual records    |
+| Area                           | Current status                                                                                                          |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Identity backend               | Implemented: organization roles, Redis sessions, RS256 JWT, email confirmation, 2FA, password recovery and Google OAuth |
+| Local backend environment      | Prepared: Auth, PostgreSQL, Redis and Nginx in Docker Compose, configuration examples and CI                            |
+| Accounting and synchronization | Planned project capabilities; their services are not included in the current working tree                               |
+| Client                         | Next.js scaffold exists; the working UI and offline queue are not implemented                                           |
+| Verification                   | Static checks are available; live API acceptance and business experiments require recorded runs                         |
+| Research and review            | Written analysis and plans are available; interviews and supervisor feedback still require factual records              |
 
 “Implemented” describes available source code. It does not mean that every acceptance scenario has passed.
 
@@ -56,7 +56,7 @@ The initial milestone covers identity, container accounting, offline capture, sy
 
 ![Current backend components](docs/diagrams/components.svg)
 
-My current executable backend contains **one Auth service**. Inside it I separate auth, users and organizations modules. PostgreSQL stores Identity data; Redis supports browser-session middleware; Nginx exposes the API. Login and authorization still use JWT, and do not yet establish authenticated browser sessions. Shared workspace packages provide Identity contracts and HTTP infrastructure. The target business capabilities above do not imply that their services already exist.
+My current executable backend contains **one Auth service**. Inside it I separate auth, users and organizations modules. PostgreSQL stores Identity data, Redis stores browser sessions and OAuth state, and Nginx exposes the API. Protected routes accept a browser cookie or a Bearer JWT. Shared workspace packages provide Identity contracts and HTTP infrastructure. The target business capabilities above do not imply that their services already exist.
 
 I use **NestJS, TypeScript, @nestjs/config, TypeORM, PostgreSQL, Redis, express-session, class-validator, class-transformer, bcrypt, jsonwebtoken, Pino, pnpm, Docker Compose and Nginx**. I selected **Next.js** for the client. I document alternatives and tradeoffs in the [technology comparison](docs/research/technology-comparison.md).
 
@@ -109,7 +109,7 @@ pnpm setup:local
 pnpm up
 ```
 
-Setup creates local credentials and RSA keys, preserves existing values and adds missing Redis/session settings to an existing environment file. The current stack starts Auth, PostgreSQL, Redis and Nginx. Re-run pnpm setup:local when upgrading an existing checkout.
+Setup creates local credentials and RSA keys, preserves existing values and adds missing Auth integration settings to an existing environment file. The current stack starts Auth, PostgreSQL, Redis and Nginx. Re-run pnpm setup:local when upgrading an existing checkout.
 
 - API: http://localhost:8080/api/v1
 - Gateway health: http://localhost:8080/health
@@ -132,6 +132,6 @@ pnpm audit --prod
 
 I have not added automated test files, a test runner or a test command. These static and dependency checks do not replace live API or concurrent-operation verification. I describe manual Auth scenarios and the future project evaluation in the [verification plan](docs/verification.md).
 
-Compose is a development environment. Production requires prepared schemas, TLS, backups and an operational recovery procedure. Logout blocks further refresh; an existing JWT remains valid until exp.
+Compose is a development environment. Auth applies TypeORM migrations on startup. Production requires TLS, backups and an operational recovery procedure. Revoking a session invalidates its cookie, access JWT and refresh family.
 
 I use YouTrack issue references in commits and branches and record actual review outcomes. Repository availability, documentation presence and a submission tag do not establish completed interviews, approved deliverables or passed experiments.
