@@ -23,12 +23,11 @@ import pino from 'pino';
 import pinoHttp from 'pino-http';
 import { isUUID } from 'class-validator';
 import { DataSource, QueryFailedError } from 'typeorm';
-import cookieParser from 'cookie-parser';
 import session from 'express-session';
 
 import type { ServiceName } from './config';
 import { Public } from './security';
-import { RedisStore } from 'connect-redis';
+import { sessionCookieOptions } from './session';
 import { RedisService } from './redis/redis.service';
 
 @Catch()
@@ -102,6 +101,7 @@ export class HealthController {
 }
 
 export async function bootstrap(module: Type, service: ServiceName) {
+  const { RedisStore } = await import('connect-redis');
   const app = await NestFactory.create<NestExpressApplication>(module, { bufferLogs: true });
 
   const config = app.get(ConfigService);
@@ -157,7 +157,6 @@ export async function bootstrap(module: Type, service: ServiceName) {
     exposedHeaders: ['x-request-id'],
   });
 
-  app.use(cookieParser());
   app.use(
     session({
       secret: config.getOrThrow<string>('session.secret'),
@@ -165,15 +164,13 @@ export async function bootstrap(module: Type, service: ServiceName) {
       resave: false,
       saveUninitialized: false,
       cookie: {
-        domain: config.getOrThrow<string>('session.domain') || undefined,
+        ...sessionCookieOptions(config),
         maxAge: config.getOrThrow<number>('session.maxAgeMs'),
-        httpOnly: config.getOrThrow<boolean>('session.httpOnly'),
-        secure: config.getOrThrow<boolean>('session.secure'),
-        sameSite: config.getOrThrow<'lax' | 'strict' | 'none'>('session.sameSite'),
       },
       store: new RedisStore({
         client: redis.client,
         prefix: config.getOrThrow<string>('session.prefix'),
+        disableTouch: true,
       }),
     }),
   );
@@ -193,7 +190,16 @@ export async function bootstrap(module: Type, service: ServiceName) {
   if (config.getOrThrow<boolean>('http.swaggerEnabled')) {
     const document = SwaggerModule.createDocument(
       app,
-      new DocumentBuilder().setTitle(`Retcon ${service}`).setVersion('1.0').addBearerAuth().build(),
+      new DocumentBuilder()
+        .setTitle(`Retcon ${service}`)
+        .setVersion('1.0')
+        .addBearerAuth()
+        .addCookieAuth(
+          config.getOrThrow<string>('session.name'),
+          { type: 'apiKey' },
+          'retcon-session',
+        )
+        .build(),
     );
     SwaggerModule.setup('docs', app, document);
   }

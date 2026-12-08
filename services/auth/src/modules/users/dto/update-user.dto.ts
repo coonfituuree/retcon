@@ -4,7 +4,7 @@ import {
   IsByteLength,
   IsEmail,
   IsIn,
-  IsOptional,
+  ValidateIf,
   IsString,
   MaxLength,
   MinLength,
@@ -15,7 +15,7 @@ import type { Role } from '@retcon/contracts';
 
 export class UpdateUserDto {
   @ApiPropertyOptional({ format: 'email' })
-  @IsOptional()
+  @ValidateIf((_dto, value) => value !== undefined)
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
@@ -24,17 +24,17 @@ export class UpdateUserDto {
   email?: string;
 
   @ApiPropertyOptional({ enum: ROLES })
-  @IsOptional()
+  @ValidateIf((_dto, value) => value !== undefined)
   @IsIn(ROLES)
   role?: Role;
 
   @ApiPropertyOptional()
-  @IsOptional()
+  @ValidateIf((_dto, value) => value !== undefined)
   @IsBoolean()
   active?: boolean;
 
   @ApiPropertyOptional({ format: 'password', minLength: 12, maxLength: 72 })
-  @IsOptional()
+  @ValidateIf((_dto, value) => value !== undefined)
   @IsString()
   @IsByteLength(12, 72)
   @MinLength(12)

@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import type { Principal } from '@retcon/contracts';
 import { Actor, Roles } from '@retcon/platform';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
@@ -7,6 +7,7 @@ import { OrganizationsService } from './organizations.service';
 
 @ApiTags('organizations')
 @ApiBearerAuth()
+@ApiCookieAuth('retcon-session')
 @Controller('auth/organizations')
 export class OrganizationsController {
   constructor(private readonly organizations: OrganizationsService) {}

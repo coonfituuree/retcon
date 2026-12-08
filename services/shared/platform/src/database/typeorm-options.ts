@@ -7,7 +7,7 @@ export function createTypeOrmOptions(config: ConfigService): TypeOrmModuleOption
     type: 'postgres',
     url: config.getOrThrow<string>('database.url'),
     autoLoadEntities: true,
-    synchronize: config.getOrThrow<boolean>('database.synchronize'),
+    synchronize: false,
     dropSchema: false,
     retryAttempts: config.getOrThrow<number>('database.retryAttempts'),
     retryDelay: config.getOrThrow<number>('database.retryDelayMs'),

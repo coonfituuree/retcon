@@ -6,6 +6,11 @@ export const publicUser = (user: User) => ({
   email: user.email,
   role: user.role,
   active: user.active,
+  displayName: user.displayName,
+  picture: user.picture,
+  emailVerified: !!user.emailVerifiedAt,
+  emailConfirmationRequired: user.emailConfirmationRequired && !user.emailVerifiedAt,
+  twoFactorEnabled: user.twoFactorEnabled,
   createdAt: user.createdAt,
   updatedAt: user.updatedAt,
 });

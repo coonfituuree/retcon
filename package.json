@@ -1,0 +1,13 @@
+{
+  "name": "retcon",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "setup": "(cd frontend && corepack pnpm install --frozen-lockfile) && (cd services && corepack pnpm install --frozen-lockfile)"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

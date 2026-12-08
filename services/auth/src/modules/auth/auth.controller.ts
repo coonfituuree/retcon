@@ -3,57 +3,59 @@ import {
   Controller,
   Delete,
   Get,
-  Headers,
   HttpCode,
-  Ip,
   Param,
   ParseUUIDPipe,
   Post,
+  Req,
+  Res,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Principal } from '@retcon/contracts';
 import { Actor, Public } from '@retcon/platform';
+import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
-import type { SessionMeta } from './auth.service';
+import { BrowserSessionService } from './browser-session.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
+import { LogoutDto } from './dto/logout.dto';
 import { RefreshDto } from './dto/refresh.dto';
 import { RegisterDto } from './dto/register.dto';
-
-function toSessionMeta(userAgent?: string, ipAddress?: string): SessionMeta {
-  return {
-    userAgent: userAgent ? userAgent.slice(0, 512) : null,
-    ipAddress: ipAddress ? ipAddress.slice(0, 64) : null,
-  };
-}
+import { Recaptcha } from './guards/recaptcha.guard';
+import { requestSessionMeta } from './request-session-meta';
+import { SessionsService } from './sessions.service';
 
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly sessions: SessionsService,
+    private readonly browser: BrowserSessionService,
+  ) {}
 
   @Public()
   @Post('register')
+  @Recaptcha('register')
   @Throttle({ default: { limit: 5 } })
-  register(
-    @Body() body: RegisterDto,
-    @Headers('user-agent') userAgent?: string,
-    @Ip() ipAddress?: string,
-  ) {
-    return this.auth.register(body, toSessionMeta(userAgent, ipAddress));
+  async register(@Body() body: RegisterDto, @Req() request: Request) {
+    if (request.get('origin') !== undefined) this.browser.assertOrigin(request);
+    const result = await this.auth.register(body, requestSessionMeta(request));
+    if ('sessionId' in result) await this.browser.establish(request, result.sessionId);
+    return result.response;
   }
 
   @Public()
   @Post('login')
   @HttpCode(200)
+  @Recaptcha('login')
   @Throttle({ default: { limit: 10 } })
-  login(
-    @Body() body: LoginDto,
-    @Headers('user-agent') userAgent?: string,
-    @Ip() ipAddress?: string,
-  ) {
-    return this.auth.login(body, toSessionMeta(userAgent, ipAddress));
+  async login(@Body() body: LoginDto, @Req() request: Request) {
+    if (request.get('origin') !== undefined) this.browser.assertOrigin(request);
+    const result = await this.auth.login(body, requestSessionMeta(request));
+    if ('sessionId' in result) await this.browser.establish(request, result.sessionId);
+    return result.response;
   }
 
   @Public()
@@ -61,24 +63,45 @@ export class AuthController {
   @HttpCode(200)
   @Throttle({ default: { limit: 20 } })
   refresh(@Body() body: RefreshDto) {
-    return this.auth.refresh(body.refreshToken);
+    return this.sessions.refresh(body.refreshToken);
   }
 
   @Public()
   @Post('logout')
   @HttpCode(204)
-  logout(@Body() body: RefreshDto) {
-    return this.auth.logout(body.refreshToken);
+  async logout(
+    @Body() body: LogoutDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const sessionId = request.session.authSessionId;
+    if (body?.refreshToken !== undefined) {
+      const revoked = await this.sessions.logout(body.refreshToken);
+      if (revoked && revoked === sessionId) await this.browser.clear(request, response);
+      return;
+    }
+    if (sessionId || request.session.oauthPending || request.session.oauthBinding) {
+      this.browser.assertOrigin(request);
+      if (sessionId) await this.sessions.revoke(sessionId);
+      await this.browser.clear(request, response);
+    }
   }
 
   @ApiBearerAuth()
+  @ApiCookieAuth('retcon-session')
   @Post('logout-all')
   @HttpCode(204)
-  logoutAll(@Actor() actor: Principal) {
-    return this.auth.logoutAll(actor);
+  async logoutAll(
+    @Actor() actor: Principal,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    await this.sessions.logoutAll(actor);
+    if (request.session.authSessionId === actor.sid) await this.browser.clear(request, response);
   }
 
   @ApiBearerAuth()
+  @ApiCookieAuth('retcon-session')
   @Post('change-password')
   @HttpCode(204)
   changePassword(@Actor() actor: Principal, @Body() body: ChangePasswordDto) {
@@ -86,15 +109,23 @@ export class AuthController {
   }
 
   @ApiBearerAuth()
+  @ApiCookieAuth('retcon-session')
   @Get('sessions')
   listSessions(@Actor() actor: Principal) {
-    return this.auth.listSessions(actor);
+    return this.sessions.listSessions(actor);
   }
 
   @ApiBearerAuth()
+  @ApiCookieAuth('retcon-session')
   @Delete('sessions/:id')
   @HttpCode(204)
-  revokeSession(@Actor() actor: Principal, @Param('id', ParseUUIDPipe) id: string) {
-    return this.auth.revokeSession(actor, id);
+  async revokeSession(
+    @Actor() actor: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    await this.sessions.revokeSession(actor, id);
+    if (request.session.authSessionId === id) await this.browser.clear(request, response);
   }
 }

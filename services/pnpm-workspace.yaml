@@ -5,7 +5,7 @@ injectWorkspacePackages: true
 syncInjectedDepsAfterScripts:
   - build
 packageExtensions:
-  'connect-redis@10':
+  'connect-redis@11':
     peerDependencies:
       '@types/express-session': '^1.19.0'
 overrides:

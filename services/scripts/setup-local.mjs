@@ -47,7 +47,9 @@ const redisPassword = existing.REDIS_PASSWORD ?? randomBytes(24).toString('hex')
 const additions = {
   ...Object.fromEntries(
     Object.entries(defaults).filter(
-      ([key]) => key.startsWith('REDIS_') || key.startsWith('SESSION_'),
+      ([key]) =>
+        ['REDIS_', 'SESSION_', 'MAIL_', 'GOOGLE_'].some((prefix) => key.startsWith(prefix)) ||
+        ['AUTH_REQUIRE_EMAIL_VERIFICATION', 'AUTH_FRONTEND_URL', 'AUTH_PUBLIC_URL'].includes(key),
     ),
   ),
   REDIS_PASSWORD: redisPassword,
@@ -58,11 +60,11 @@ const missing = Object.entries(additions).filter(([key]) => !Object.hasOwn(exist
 if (missing.length) {
   appendFileSync(
     envPath,
-    '\n# Redis and session middleware\n' +
+    '\n# Auth integration settings\n' +
       missing.map(([key, value]) => `${key}=${value}`).join('\n') +
       '\n',
   );
 }
 console.log(
-  'Local environment and keys are ready. Missing Redis/session settings were added; existing values were preserved.',
+  'Local environment and keys are ready. Missing Auth integration settings were added; existing values were preserved.',
 );

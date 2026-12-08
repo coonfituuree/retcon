@@ -30,7 +30,6 @@ class Environment {
   CORS_ORIGINS!: string[];
   @IsIn(['true', 'false']) SWAGGER_ENABLED = 'false';
   @IsIn(['true', 'false']) REGISTRATION_ENABLED = 'false';
-  @IsIn(['true', 'false']) DB_SYNCHRONIZE = 'true';
   @IsString() @IsNotEmpty() JWT_ISSUER!: string;
   @IsString() @IsNotEmpty() JWT_AUDIENCE!: string;
   @IsString() @IsNotEmpty() JWT_PUBLIC_KEY_FILE!: string;
@@ -131,7 +130,6 @@ export function createConfiguration(service: ServiceName) {
     },
     database: {
       url: env.databaseUrl,
-      synchronize: env.NODE_ENV === 'development' && env.DB_SYNCHRONIZE === 'true',
       poolMax: env.DB_POOL_MAX,
       retryAttempts: env.DB_RETRY_ATTEMPTS,
       retryDelayMs: env.DB_RETRY_DELAY_MS,

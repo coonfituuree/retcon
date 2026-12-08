@@ -16,9 +16,9 @@ I treat all requirements below as mandatory for this milestone. Code availabilit
 | NFR-01 | Validated configuration   | ConfigService.getOrThrow reads transformed settings; invalid settings fail startup.                         | RET-6 / V-08          |
 | NFR-02 | Secret protection         | Passwords use bcrypt; random refresh values are stored as SHA-256 hashes; secrets stay out of Git and logs. | RET-7, RET-16 / V-08  |
 | NFR-03 | HTTP diagnostics          | Request IDs, safe JSON logs, Helmet, CORS, throttling and process/database health are available.            | RET-16 / V-08         |
-| NFR-04 | Reproducibility           | Lockfile, Compose, Dockerfile and instructions match Auth only; production synchronize is disabled.         | RET-17, RET-19 / V-09 |
+| NFR-04 | Reproducibility           | Lockfile, Compose, Dockerfile and instructions match Auth only; TypeORM uses versioned migrations.          | RET-17, RET-19 / V-09 |
 
-I obtain tenantId from verified claims rather than caller-controlled input. I never store raw passwords or refresh values. An issued JWT remains valid until exp after logout; immediate distributed revocation is not implemented. Profile reads also check user activity; administrative authorization uses the role in the currently valid JWT.
+The authorization guard resolves tenantId and role from the active user and organization behind the session. Revocation invalidates browser and JWT access as well as refresh. PostgreSQL stores password and refresh hashes.
 
 ## Planned project requirements
 

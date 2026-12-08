@@ -1,8 +1,8 @@
 # Build context: services/ (see compose.yaml).
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
-RUN corepack enable && corepack prepare pnpm@10.34.7 --activate
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+RUN corepack enable pnpm
 COPY shared ./shared
 COPY auth ./auth
 RUN pnpm install --frozen-lockfile

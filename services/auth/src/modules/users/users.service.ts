@@ -9,7 +9,12 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { Principal, Role } from '@retcon/contracts';
 import { hash } from 'bcrypt';
+import { DataSource, IsNull } from 'typeorm';
 import type { EntityManager, Repository } from 'typeorm';
+import type { AuthFeatures } from '../../config/auth-features.config';
+import { AuthChallenge } from '../auth/entities/auth-challenge.entity';
+import { AuthSession } from '../auth/entities/auth-session.entity';
+import { Organization } from '../organizations/entities/organization.entity';
 import { OrganizationsService } from '../organizations/organizations.service';
 import type { CreateUserDto } from './dto/create-user.dto';
 import type { ListUsersQueryDto } from './dto/list-users-query.dto';
@@ -20,13 +25,18 @@ import { publicUser } from '../../shared/utils/user-response';
 export interface CreateUserRecordInput {
   tenantId: string;
   email: string;
-  passwordHash: string;
+  passwordHash: string | null;
+  displayName?: string | null;
+  picture?: string | null;
+  emailVerifiedAt?: Date | null;
+  emailConfirmationRequired?: boolean;
   role: Role;
 }
 
 @Injectable()
 export class UsersService {
   constructor(
+    private readonly db: DataSource,
     @InjectRepository(User)
     private readonly usersRepo: Repository<User>,
     private readonly config: ConfigService,
@@ -39,16 +49,6 @@ export class UsersService {
 
   async hashPassword(password: string): Promise<string> {
     return hash(password, this.config.getOrThrow<number>('auth.bcryptSaltRounds'));
-  }
-
-  async findById(id: string, tx?: EntityManager): Promise<User> {
-    const user = await this.repo(tx).findOne({
-      where: { id },
-    });
-
-    if (!user) throw new NotFoundException('User does not exist');
-
-    return user;
   }
 
   async findByEmailForAuth(email: string, tx?: EntityManager): Promise<User | null> {
@@ -67,36 +67,45 @@ export class UsersService {
     });
   }
 
-  async findByIdWithPassword(
-    id: string,
-    tenantId: string,
-    tx?: EntityManager,
-  ): Promise<User | null> {
-    return this.repo(tx)
+  async findActiveForAuth(id: string, tx?: EntityManager): Promise<User | null> {
+    const query = this.repo(tx)
       .createQueryBuilder('user')
       .addSelect('user.passwordHash')
-      .where('user.id = :id', { id })
-      .andWhere('user.tenantId = :tenantId', { tenantId })
-      .andWhere('user.active = true')
-      .getOne();
+      .where('user.id = :id AND user.active = true', { id });
+    if (tx) query.setLock('pessimistic_write');
+    const user = await query.getOne();
+    if (!user) return null;
+    const organization = await this.organizationsService.findActiveById(user.tenantId, tx);
+    return organization ? user : null;
   }
 
   async createUserRecord(input: CreateUserRecordInput, tx?: EntityManager): Promise<User> {
-    return this.repo(tx).save({
-      id: randomUUID(),
-      tenantId: input.tenantId,
-      email: input.email.trim().toLowerCase(),
-      passwordHash: input.passwordHash,
-      role: input.role,
-    });
+    const users = this.repo(tx);
+    return users.save(
+      users.create({
+        id: randomUUID(),
+        ...input,
+        email: input.email.trim().toLowerCase(),
+        displayName: input.displayName ?? null,
+        picture: input.picture ?? null,
+        emailVerifiedAt: input.emailVerifiedAt ?? null,
+        emailConfirmationRequired:
+          input.emailConfirmationRequired ??
+          (!input.emailVerifiedAt &&
+            this.config.getOrThrow<AuthFeatures>('authFeatures').emailVerificationRequired),
+        twoFactorEnabled: false,
+        securityVersion: 0,
+        active: true,
+      }),
+    );
   }
 
-  async updatePasswordHash(
-    userId: string,
-    passwordHash: string,
-    tx?: EntityManager,
-  ): Promise<void> {
-    await this.repo(tx).update({ id: userId }, { passwordHash });
+  async updateProfile(actor: Principal, displayName: string) {
+    await this.usersRepo.update(
+      { id: actor.sub, tenantId: actor.tenantId, active: true },
+      { displayName },
+    );
+    return this.me(actor);
   }
 
   async me(actor: Principal) {
@@ -165,41 +174,59 @@ export class UsersService {
   }
 
   async updateUser(actor: Principal, id: string, input: UpdateUserDto) {
-    const user = await this.usersRepo.findOneBy({ id, tenantId: actor.tenantId });
-    if (!user) throw new NotFoundException('User does not exist');
-
     if (id === actor.sub && input.active === false) {
       throw new BadRequestException('Cannot deactivate your own account');
     }
     if (id === actor.sub && input.role !== undefined && input.role !== 'ADMIN') {
       throw new BadRequestException('Cannot demote your own admin role');
     }
+    const passwordHash =
+      input.password === undefined ? undefined : await this.hashPassword(input.password);
 
-    const demotingOrDeactivatingAdmin =
-      user.role === 'ADMIN' &&
-      user.active &&
-      ((input.role !== undefined && input.role !== 'ADMIN') || input.active === false);
-
-    if (demotingOrDeactivatingAdmin) {
-      const activeAdmins = await this.usersRepo.countBy({
-        tenantId: actor.tenantId,
-        role: 'ADMIN',
-        active: true,
+    return this.db.transaction(async (tx) => {
+      await tx.getRepository(Organization).findOne({
+        where: { id: actor.tenantId },
+        lock: { mode: 'pessimistic_write' },
       });
-      if (activeAdmins <= 1) {
+      const users = this.repo(tx);
+      const user = await users.findOne({
+        where: { id, tenantId: actor.tenantId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!user) throw new NotFoundException('User does not exist');
+
+      const adminRemoved =
+        user.role === 'ADMIN' &&
+        user.active &&
+        ((input.role !== undefined && input.role !== 'ADMIN') || input.active === false);
+      if (
+        adminRemoved &&
+        (await users.countBy({ tenantId: actor.tenantId, role: 'ADMIN', active: true })) <= 1
+      ) {
         throw new BadRequestException('Organization must retain at least one active admin');
       }
-    }
 
-    if (input.email !== undefined) user.email = input.email;
-    if (input.role !== undefined) user.role = input.role;
-    if (input.active !== undefined) user.active = input.active;
-    if (input.password !== undefined) {
-      user.passwordHash = await this.hashPassword(input.password);
-    }
-
-    const saved = await this.usersRepo.save(user);
-    return publicUser(saved);
+      const email = input.email;
+      const emailChanged = email !== undefined && email !== user.email;
+      if (emailChanged) {
+        user.email = email;
+        user.emailVerifiedAt = null;
+        user.emailConfirmationRequired ||=
+          user.twoFactorEnabled ||
+          this.config.getOrThrow<AuthFeatures>('authFeatures').emailVerificationRequired;
+      }
+      if (input.role !== undefined) user.role = input.role;
+      if (input.active !== undefined) user.active = input.active;
+      if (passwordHash !== undefined) user.passwordHash = passwordHash;
+      if (emailChanged || passwordHash !== undefined || input.active === false) {
+        user.securityVersion += 1;
+        await tx.getRepository(AuthChallenge).delete({ userId: user.id });
+        await tx
+          .getRepository(AuthSession)
+          .update({ userId: user.id, revokedAt: IsNull() }, { revokedAt: new Date() });
+      }
+      return publicUser(await users.save(user));
+    });
   }
 
   async deactivateUser(actor: Principal, id: string) {

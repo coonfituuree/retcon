@@ -9,16 +9,18 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import type { Principal } from '@retcon/contracts';
 import { Actor, Roles } from '@retcon/platform';
 import { CreateUserDto } from './dto/create-user.dto';
 import { ListUsersQueryDto } from './dto/list-users-query.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UsersService } from './users.service';
 
 @ApiTags('users')
 @ApiBearerAuth()
+@ApiCookieAuth('retcon-session')
 @Controller('auth')
 export class UsersController {
   constructor(private readonly users: UsersService) {}
@@ -26,6 +28,11 @@ export class UsersController {
   @Get('me')
   me(@Actor() actor: Principal) {
     return this.users.me(actor);
+  }
+
+  @Patch('me')
+  updateProfile(@Actor() actor: Principal, @Body() body: UpdateProfileDto) {
+    return this.users.updateProfile(actor, body.displayName);
   }
 
   @Get('users')
