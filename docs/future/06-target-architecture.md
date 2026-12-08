@@ -4,7 +4,7 @@
 
 The future Retcon system will consist of microservices communicating internally over **gRPC**, with **Protocol Buffers** contracts. Clients will access a server-side gateway over HTTPS, and the gateway will call the appropriate services over gRPC. SSE is proposed for browser map updates; commands and coordinate batches use the HTTP API.
 
-This is the target architecture. The repository currently runs one HTTP Auth service behind Nginx, without gRPC dependencies or `.proto` contracts. New services will be introduced as complete business scenarios are implemented. The current arrangement is documented [separately](../architecture/overview.md).
+This is the target architecture. The current implementation has an HTTP BFF and one versioned workspace read over gRPC in Auth. New services will be introduced as complete business scenarios are implemented. The current arrangement is documented [separately](../architecture/overview.md).
 
 ## System context
 
@@ -69,7 +69,7 @@ With gRPC, contracts define services and methods, while Protocol Buffers defines
 
 Unary RPCs suit card retrieval, availability checks and movement commands. A server stream can connect Tracking to the gateway, which forwards updates to browsers over SSE. Using gRPC does not remove the need for input validation, authorization, deduplication or partial-failure handling.
 
-Confirmed NestJS integration points include `Transport.GRPC`, `package` and `protoPath` options, the `@GrpcMethod()` handler and `ClientGrpc.getService()`. Their exact usage and compatibility with selected dependency versions must be verified in an initial technical prototype using the [NestJS documentation](https://docs.nestjs.com/microservices/grpc). These are documented implementation references, not dependencies already added to Retcon.
+Confirmed NestJS integration points include `Transport.GRPC`, `package` and `protoPath` options, the `@GrpcMethod()` handler and `ClientGrpc.getService()`. Their exact usage and compatibility with selected dependency versions must be verified in an initial technical prototype using the [NestJS documentation](https://docs.nestjs.com/microservices/grpc). Retcon uses these integration points for the workspace read.
 
 ## Gateway and clients
 

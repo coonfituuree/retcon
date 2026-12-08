@@ -44,21 +44,20 @@ The initial milestone covers identity, container accounting, offline capture, sy
 | Area                           | Current status                                                                                                          |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | Identity backend               | Implemented: organization roles, Redis sessions, RS256 JWT, email confirmation, 2FA, password recovery and Google OAuth |
-| Local backend environment      | Prepared: Auth, PostgreSQL, Redis and Nginx in Docker Compose, configuration examples and CI                            |
+| Local backend environment      | Prepared: Auth, BFF, PostgreSQL, Redis and Nginx in Docker Compose, configuration examples and CI                       |
+| Workspace API                  | Implemented: BFF workspace read through Auth gRPC                                                                       |
 | Accounting and synchronization | Planned project capabilities; their services are not included in the current working tree                               |
 | Client                         | Next.js scaffold exists; the working UI and offline queue are not implemented                                           |
-| Verification                   | Static checks are available; live API acceptance and business experiments require recorded runs                         |
+| Verification                   | Static checks and a repeatable gRPC test are available; business experiments remain planned                             |
 | Research and review            | Written analysis and plans are available; interviews and supervisor feedback still require factual records              |
 
 “Implemented” describes available source code. It does not mean that every acceptance scenario has passed.
 
 ## Architecture and technologies
 
-![Current backend components](docs/diagrams/components.svg)
+The backend runs Auth and a BFF. Nginx routes login and account requests to Auth and routes the workspace read to the BFF. The BFF validates the browser cookie or Bearer JWT through Auth and calls the private workspace gRPC method. Auth owns PostgreSQL identity data and Redis sessions. The [current architecture](docs/architecture/overview.md) shows this path.
 
-My current executable backend contains **one Auth service**. Inside it I separate auth, users and organizations modules. PostgreSQL stores Identity data, Redis stores browser sessions and OAuth state, and Nginx exposes the API. Protected routes accept a browser cookie or a Bearer JWT. Shared workspace packages provide Identity contracts and HTTP infrastructure. The target business capabilities above do not imply that their services already exist.
-
-I use **NestJS, TypeScript, @nestjs/config, TypeORM, PostgreSQL, Redis, express-session, class-validator, class-transformer, bcrypt, jsonwebtoken, Pino, pnpm, Docker Compose and Nginx**. I selected **Next.js** for the client. I document alternatives and tradeoffs in the [technology comparison](docs/research/technology-comparison.md).
+I use **NestJS, TypeScript, @nestjs/config, TypeORM, PostgreSQL, Redis, gRPC, Protocol Buffers, express-session, class-validator, class-transformer, bcrypt, jsonwebtoken, Pino, pnpm, Docker Compose and Nginx**. I selected **Next.js** for the client. I document alternatives and tradeoffs in the [technology comparison](docs/research/technology-comparison.md).
 
 ## Repository and documentation
 
@@ -67,8 +66,9 @@ retcon/
   frontend/             Next.js scaffold; separate from current backend work
   infra/                Nginx configuration
   services/
-    auth/               Executable Identity service
-    shared/contracts/   Roles and principal claims
+    auth/               Identity HTTP API and workspace gRPC server
+    bff/                Workspace HTTP API and Auth gRPC client
+    shared/contracts/   Identity types and Protobuf contracts
     shared/platform/    Configuration, security, HTTP and logging
     scripts/            Local setup and healthcheck
     compose.yaml
@@ -109,14 +109,14 @@ pnpm setup:local
 pnpm up
 ```
 
-Setup creates local credentials and RSA keys, preserves existing values and adds missing Auth integration settings to an existing environment file. The current stack starts Auth, PostgreSQL, Redis and Nginx. Re-run pnpm setup:local when upgrading an existing checkout.
+Setup creates local credentials and RSA keys, preserves existing values and adds missing backend integration settings to an existing environment file. The current stack starts Auth, BFF, PostgreSQL, Redis and Nginx. Re-run pnpm setup:local when upgrading an existing checkout.
 
 - API: http://localhost:8080/api/v1
 - Gateway health: http://localhost:8080/health
 - Logs: `docker compose logs -f auth`
 - Stop: `pnpm down` (the database volume is preserved)
 
-For local Node.js development I use `pnpm infra:up` and `pnpm dev` instead of `pnpm up`. Auth then listens on port 3001 and Swagger is available at http://localhost:3001/docs. Full Compose does not expose Swagger. The [backend runbook](docs/architecture/backend.md) describes configuration and operational limits.
+For local Node.js development I use `pnpm infra:up` and `pnpm dev` instead of `pnpm up`. Auth then listens on port 3001 and BFF on port 3002. The workspace RPC listens on loopback port 50051. Auth Swagger is available at http://localhost:3001/docs. Full Compose does not expose Swagger. The [backend runbook](docs/architecture/backend.md) describes configuration and operational limits.
 
 ## Checks and evaluation
 
@@ -125,12 +125,13 @@ From services:
 ```powershell
 pnpm build
 pnpm typecheck
+pnpm test:grpc
 pnpm lint
 pnpm format:check
 pnpm audit --prod
 ```
 
-I have not added automated test files, a test runner or a test command. These static and dependency checks do not replace live API or concurrent-operation verification. I describe manual Auth scenarios and the future project evaluation in the [verification plan](docs/verification.md).
+The gRPC check verifies the BFF route, organization isolation and deadlines. I describe live Auth scenarios and the future project evaluation in the [verification plan](docs/verification.md).
 
 Compose is a development environment. Auth applies TypeORM migrations on startup. Production requires TLS, backups and an operational recovery procedure. Revoking a session invalidates its cookie, access JWT and refresh family.
 

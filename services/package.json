@@ -16,7 +16,8 @@
     "infra:up": "docker compose up -d auth-db redis",
     "up": "docker compose up --build -d",
     "down": "docker compose down",
-    "dev": "pnpm build && concurrently -k \"pnpm --filter @retcon/auth watch\" \"node --watch --env-file=.env auth/dist/main.js\""
+    "dev": "pnpm build && concurrently -k \"pnpm --filter @retcon/auth watch\" \"pnpm --filter @retcon/bff watch\" \"node --watch --env-file=.env auth/dist/main.js\" \"node --watch --env-file=.env bff/dist/main.js\"",
+    "test:grpc": "node --test bff/test/workspace.test.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

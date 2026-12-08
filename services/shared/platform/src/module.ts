@@ -5,7 +5,6 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { HealthController, HealthService } from './http';
 import { RedisService } from './redis/redis.service';
 
-@Global()
 @Module({
   imports: [
     ThrottlerModule.forRootAsync({
@@ -18,8 +17,15 @@ import { RedisService } from './redis/redis.service';
       ],
     }),
   ],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+})
+export class HttpThrottlingModule {}
+
+@Global()
+@Module({
+  imports: [HttpThrottlingModule],
   controllers: [HealthController],
-  providers: [HealthService, RedisService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [HealthService, RedisService],
   exports: [RedisService],
 })
 export class PlatformModule {}

@@ -1,5 +1,6 @@
 packages:
   - auth
+  - bff
   - shared/*
 injectWorkspacePackages: true
 syncInjectedDepsAfterScripts:
@@ -15,5 +16,6 @@ overrides:
   'multer@>=2.0.0 <2.5.0': 2.5.0
 ignoredBuiltDependencies:
   - '@scarf/scarf'
+  - protobufjs
 onlyBuiltDependencies:
   - bcrypt

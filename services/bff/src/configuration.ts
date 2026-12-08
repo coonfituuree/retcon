@@ -1,0 +1,35 @@
+import { createBffHttpConfiguration, readGrpcAddress, readWorkspaceRpcKey } from '@retcon/platform';
+
+function readTimeout(name: 'BFF_AUTH_HTTP_TIMEOUT_MS' | 'BFF_GRPC_TIMEOUT_MS') {
+  const timeout = Number(process.env[name] ?? '2000');
+  if (!Number.isInteger(timeout) || timeout < 50 || timeout > 10_000) {
+    throw new Error(`${name} must be between 50 and 10000 milliseconds`);
+  }
+  return timeout;
+}
+
+export function bffConfiguration() {
+  const authUrl = URL.parse(process.env.BFF_AUTH_HTTP_URL ?? 'http://127.0.0.1:3001');
+  if (
+    !authUrl ||
+    !['http:', 'https:'].includes(authUrl.protocol) ||
+    authUrl.username ||
+    authUrl.password ||
+    authUrl.pathname !== '/' ||
+    authUrl.search ||
+    authUrl.hash
+  ) {
+    throw new Error('BFF_AUTH_HTTP_URL must be an HTTP origin');
+  }
+
+  return {
+    http: createBffHttpConfiguration(),
+    session: { name: process.env.SESSION_NAME ?? 'retcon.sid' },
+    authHttp: { origin: authUrl.origin, timeoutMs: readTimeout('BFF_AUTH_HTTP_TIMEOUT_MS') },
+    workspaceRpc: {
+      target: readGrpcAddress('BFF_AUTH_GRPC_TARGET'),
+      timeoutMs: readTimeout('BFF_GRPC_TIMEOUT_MS'),
+      key: readWorkspaceRpcKey(),
+    },
+  };
+}

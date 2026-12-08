@@ -7,3 +7,4 @@ export * from './module';
 export * from './database/typeorm-options';
 export * from './redis/redis.service';
 export * from './session';
+export * from './grpc-config';

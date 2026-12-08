@@ -1,33 +1,35 @@
 # My verification plan
 
-I separate static checks from live API acceptance. I do not create test files, a test runner or a test command in this milestone.
+I separate static checks, the gRPC integration check and live API acceptance.
 
 From services I run:
 
 ```powershell
 pnpm build
 pnpm typecheck
+pnpm test:grpc
 pnpm lint
 pnpm format:check
 pnpm audit --prod
 ```
 
-| ID   | My manual scenario                                                                    | Expected outcome                                                              |
-| ---- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| V-01 | Register with valid input, duplicate email and disabled registration                  | Transactional creation, no partial duplicates, forbidden action when disabled |
-| V-02 | Login with valid, incorrect and inactive credentials                                  | Correct session or generic failure; no secret exposure                        |
-| V-03 | Call protected API with valid, expired and invalid JWT                                | Valid access or 401                                                           |
-| V-04 | Rotate refresh, reuse old token, attempt concurrent refresh                           | Single-use rotation and family revocation on replay                           |
-| V-05 | Logout and attempt another refresh                                                    | Session cookie, JWT and refresh are denied                                    |
-| V-06 | Read own profile                                                                      | Safe active-user data                                                         |
-| V-07 | Create users as ADMIN, OPERATOR and AUDITOR                                           | Only ADMIN succeeds in their organization                                     |
-| V-08 | Check settings, health, logs and request IDs                                          | Valid types, dependency readiness and no secret leakage                       |
-| V-09 | Follow setup from a clean checkout                                                    | Frozen installation, build and documented startup work                        |
-| V-10 | Confirm email and rotate a password through recovery                                  | Tokens are single-use; password reset revokes existing sessions               |
-| V-11 | Enable email 2FA, enter an invalid code, then sign in                                 | A correct unexpired code completes sign-in once                               |
-| V-12 | Open OAuth in one browser, try callback from another, then complete the original flow | Only the original browser can redeem the OAuth state                          |
-| V-13 | Read the profile with a cookie and send a write from an unlisted Origin               | Profile succeeds, the cross-origin write receives 403                         |
-| V-14 | Apply migrations to a fresh database and an existing Auth database                    | Both reach the same schema and the existing account can sign in               |
+| ID   | My manual scenario                                                                    | Expected outcome                                                                      |
+| ---- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| V-01 | Register with valid input, duplicate email and disabled registration                  | Transactional creation, no partial duplicates, forbidden action when disabled         |
+| V-02 | Login with valid, incorrect and inactive credentials                                  | Correct session or generic failure; no secret exposure                                |
+| V-03 | Call protected API with valid, expired and invalid JWT                                | Valid access or 401                                                                   |
+| V-04 | Rotate refresh, reuse old token, attempt concurrent refresh                           | Single-use rotation and family revocation on replay                                   |
+| V-05 | Logout and attempt another refresh                                                    | Session cookie, JWT and refresh are denied                                            |
+| V-06 | Read own profile                                                                      | Safe active-user data                                                                 |
+| V-07 | Create users as ADMIN, OPERATOR and AUDITOR                                           | Only ADMIN succeeds in their organization                                             |
+| V-08 | Check settings, health, logs and request IDs                                          | Valid types, dependency readiness and no secret leakage                               |
+| V-09 | Follow setup from a clean checkout                                                    | Frozen installation, build and documented startup work                                |
+| V-10 | Confirm email and rotate a password through recovery                                  | Tokens are single-use; password reset revokes existing sessions                       |
+| V-11 | Enable email 2FA, enter an invalid code, then sign in                                 | A correct unexpired code completes sign-in once                                       |
+| V-12 | Open OAuth in one browser, try callback from another, then complete the original flow | Only the original browser can redeem the OAuth state                                  |
+| V-13 | Read the profile with a cookie and send a write from an unlisted Origin               | Profile succeeds, the cross-origin write receives 403                                 |
+| V-14 | Apply migrations to a fresh database and an existing Auth database                    | Both reach the same schema and the existing account can sign in                       |
+| V-15 | Read the workspace through BFF, then request another organization or delay the RPC    | Authorized read succeeds, foreign organization returns 403 and a deadline returns 504 |
 
 For a live run I record the commit SHA, date, environment, inputs, observed responses and unresolved issues without publishing secrets. Build success does not establish transactional or concurrent behavior. I do not report user interviews, supervisor approval or performance results without their records.
 
