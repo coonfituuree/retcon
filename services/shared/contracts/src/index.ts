@@ -1,9 +1,11 @@
 import 'reflect-metadata';
 import { Allow, IsIn, IsUUID } from 'class-validator';
 
-export const ROLES = ['ADMIN', 'OPERATOR', 'AUDITOR'] as const;
-export type Role = (typeof ROLES)[number];
+import { ROLES } from './roles';
+import type { Role } from './roles';
 
+export * from './roles';
+export * from './workspace';
 export class PrincipalDto {
   @IsUUID() sub!: string;
   @IsUUID() tenantId!: string;

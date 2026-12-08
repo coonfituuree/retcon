@@ -38,6 +38,7 @@ if (!existsSync(envPath)) {
   }
   env = env.replaceAll('replace-with-generated-redis-password', secret());
   env = env.replace('replace-with-generated-session-secret', secret());
+  env = env.replace('replace-with-generated-workspace-secret', randomBytes(32).toString('hex'));
   writeFileSync(envPath, env, { flag: 'wx', mode: 0o600 });
 }
 
@@ -48,23 +49,31 @@ const additions = {
   ...Object.fromEntries(
     Object.entries(defaults).filter(
       ([key]) =>
-        ['REDIS_', 'SESSION_', 'MAIL_', 'GOOGLE_'].some((prefix) => key.startsWith(prefix)) ||
-        ['AUTH_REQUIRE_EMAIL_VERIFICATION', 'AUTH_FRONTEND_URL', 'AUTH_PUBLIC_URL'].includes(key),
+        ['REDIS_', 'SESSION_', 'MAIL_', 'GOOGLE_', 'BFF_'].some((prefix) =>
+          key.startsWith(prefix),
+        ) ||
+        [
+          'AUTH_REQUIRE_EMAIL_VERIFICATION',
+          'AUTH_FRONTEND_URL',
+          'AUTH_PUBLIC_URL',
+          'AUTH_GRPC_BIND',
+        ].includes(key),
     ),
   ),
   REDIS_PASSWORD: redisPassword,
   REDIS_URI: `redis://:${encodeURIComponent(redisPassword)}@localhost:6379/0`,
   SESSION_SECRET: randomBytes(24).toString('hex'),
+  WORKSPACE_RPC_SECRET: randomBytes(32).toString('hex'),
 };
 const missing = Object.entries(additions).filter(([key]) => !Object.hasOwn(existing, key));
 if (missing.length) {
   appendFileSync(
     envPath,
-    '\n# Auth integration settings\n' +
+    '\n# Backend integration settings\n' +
       missing.map(([key, value]) => `${key}=${value}`).join('\n') +
       '\n',
   );
 }
 console.log(
-  'Local environment and keys are ready. Missing Auth integration settings were added; existing values were preserved.',
+  'Local environment and keys are ready. Missing backend integration settings were added; existing values were preserved.',
 );

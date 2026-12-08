@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package retcon.identity.v1;
+
+service WorkspaceService {
+  rpc GetWorkspace (GetWorkspaceRequest) returns (Workspace);
+}
+
+message GetWorkspaceRequest {
+  optional string organization_id = 1;
+}
+
+message Workspace {
+  WorkspaceMember user = 1;
+  WorkspaceOrganization organization = 2;
+}
+
+message WorkspaceMember {
+  string id = 1;
+  string role = 2;
+}
+
+message WorkspaceOrganization {
+  string id = 1;
+  string name = 2;
+}

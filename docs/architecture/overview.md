@@ -1,13 +1,16 @@
-# My Auth architecture
+# My backend architecture
 
-This page describes the current executable architecture. The [future microservice architecture](../future/06-target-architecture.md) covers gRPC services for container accounting, settlements, logistics and tracking; those services are not implemented in this baseline.
+This page describes the current executable architecture. The [future microservice architecture](../future/06-target-architecture.md) describes the planned services for container accounting, settlements, logistics and tracking.
 
-I run one NestJS service, its PostgreSQL database, and Redis for browser sessions and OAuth state. Nginx provides the public entry point. My HTTP client uses the API; a working frontend is outside this delivery. Protected routes accept either the Redis-backed cookie or an RS256 Bearer JWT.
+I run Auth and a BFF behind Nginx. Auth owns its PostgreSQL database and Redis session store. The public workspace read uses either a Redis-backed browser cookie or an RS256 Bearer JWT.
 
 ```mermaid
 flowchart LR
   Client["HTTP client"] --> Gateway["Nginx :8080"]
-  Gateway --> Auth["Auth :3001"]
+  Gateway -->|Account HTTP| Auth["Auth :3001 HTTP / :50051 gRPC"]
+  Gateway -->|Workspace HTTP| BFF["BFF :3002"]
+  BFF -->|HTTP session check| Auth
+  BFF -->|gRPC workspace read| Auth
   Auth --> DB[("Auth PostgreSQL")]
   Auth --> Redis[("Redis session store")]
 ```
@@ -22,7 +25,8 @@ flowchart LR
 | UsersModule         | Current profile and ADMIN user creation                                               |
 | OrganizationsModule | Organization entity                                                                   |
 | PlatformModule      | HTTP middleware, logging, errors, throttling and health                               |
-| Shared contracts    | Roles and required principal claims                                                   |
+| BFF                 | HTTP workspace read and signed gRPC context                                           |
+| Shared contracts    | Roles, principal claims and the versioned Protobuf contract                           |
 
 ## Data
 
@@ -44,6 +48,6 @@ I distinguish the target product from the current executable components. Operato
 
 ![Use cases](../diagrams/use-cases.svg)
 
-![Current component diagram](../diagrams/components.svg)
+![Identity component diagram](../diagrams/components.svg)
 
-I keep editable sources and exports in the [diagram directory](../diagrams/README.md). Current Identity requirements map to Auth and its PostgreSQL tables; planned accounting requirements have no executable service in this revision. My [decisions](../decisions/README.md) describe the current choices.
+I keep editable sources and exports in the [diagram directory](../diagrams/README.md). Current Identity requirements map to Auth and its PostgreSQL tables; planned accounting requirements have no executable service in this revision. The [workspace decision](../decisions/0001-workspace-grpc.md) describes the HTTP and gRPC boundary.

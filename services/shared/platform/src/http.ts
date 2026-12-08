@@ -100,12 +100,35 @@ export class HealthController {
   }
 }
 
-export async function bootstrap(module: Type, service: ServiceName) {
+async function useBrowserSessions(app: NestExpressApplication, config: ConfigService) {
   const { RedisStore } = await import('connect-redis');
-  const app = await NestFactory.create<NestExpressApplication>(module, { bufferLogs: true });
-
-  const config = app.get(ConfigService);
   const redis = app.get(RedisService);
+  app.use(
+    session({
+      secret: config.getOrThrow<string>('session.secret'),
+      name: config.getOrThrow<string>('session.name'),
+      resave: false,
+      saveUninitialized: false,
+      cookie: {
+        ...sessionCookieOptions(config),
+        maxAge: config.getOrThrow<number>('session.maxAgeMs'),
+      },
+      store: new RedisStore({
+        client: redis.client,
+        prefix: config.getOrThrow<string>('session.prefix'),
+        disableTouch: true,
+      }),
+    }),
+  );
+}
+
+export async function bootstrap(
+  module: Type,
+  service: ServiceName,
+  configureTransports?: (app: NestExpressApplication) => void,
+) {
+  const app = await NestFactory.create<NestExpressApplication>(module, { bufferLogs: true });
+  const config = app.get(ConfigService);
 
   app.set('trust proxy', config.getOrThrow<number>('http.trustProxyHops') || false);
 
@@ -157,23 +180,7 @@ export async function bootstrap(module: Type, service: ServiceName) {
     exposedHeaders: ['x-request-id'],
   });
 
-  app.use(
-    session({
-      secret: config.getOrThrow<string>('session.secret'),
-      name: config.getOrThrow<string>('session.name'),
-      resave: false,
-      saveUninitialized: false,
-      cookie: {
-        ...sessionCookieOptions(config),
-        maxAge: config.getOrThrow<number>('session.maxAgeMs'),
-      },
-      store: new RedisStore({
-        client: redis.client,
-        prefix: config.getOrThrow<string>('session.prefix'),
-        disableTouch: true,
-      }),
-    }),
-  );
+  if (service === 'auth') await useBrowserSessions(app, config);
 
   app.useBodyParser('json', { limit: config.getOrThrow<number>('http.bodyLimitBytes') });
 
@@ -205,6 +212,9 @@ export async function bootstrap(module: Type, service: ServiceName) {
   }
 
   try {
+    configureTransports?.(app);
+    await app.init();
+    await app.startAllMicroservices();
     await app.listen(
       config.getOrThrow<number>('http.port'),
       config.getOrThrow<string>('http.host'),

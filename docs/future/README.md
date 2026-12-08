@@ -29,7 +29,7 @@ In Retcon, they will belong to one process. An order becomes a trip, the trip ap
 
 ## What exists and what still needs to be built
 
-The repository currently contains NestJS Auth, organizations, users, roles, sessions, PostgreSQL, Nginx and a local environment. The client is a Next.js scaffold. Business services for container accounting, settlements, logistics and tracking, working user screens and gRPC contracts still need to be implemented. Current startup instructions are in the [main README](../../README.md), and the executable service is described in the [current architecture](../architecture/overview.md).
+The repository currently contains NestJS Auth, a BFF, an internal gRPC workspace read, organizations, users, roles, sessions, PostgreSQL and Nginx. The client is a Next.js scaffold. Business services for container accounting, settlements, logistics and tracking, working user screens and business-service gRPC contracts still need to be implemented. Current startup instructions are in the [main README](../../README.md), and the executable service is described in the [current architecture](../architecture/overview.md).
 
 Earlier documents limited the initial milestone to container accounting, offline operations and synchronization conflicts. This concept expands the future product: settlements and accounting support become part of the system, while the map helps organize delivery and returns. A complete ERP, tax reporting and advanced automatic fleet optimization remain separate future possibilities.
 

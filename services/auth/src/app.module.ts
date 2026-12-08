@@ -5,8 +5,10 @@ import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
+import { WorkspaceRpcController } from './modules/workspace/workspace-rpc.controller';
 
 @Module({
+  controllers: [WorkspaceRpcController],
   imports: [
     ConfigurationModule,
     DatabaseModule,

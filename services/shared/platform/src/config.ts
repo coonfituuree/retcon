@@ -14,9 +14,9 @@ import {
 } from 'class-validator';
 import ms from 'ms';
 
-export type ServiceName = 'auth';
+export type ServiceName = 'auth' | 'bff';
 
-class Environment {
+class HttpEnvironment {
   @IsIn(['development', 'production']) NODE_ENV = 'development';
   @IsIn(['debug', 'info', 'warn', 'error']) LOG_LEVEL = 'info';
   @Type(() => Number) @IsInt() @Min(0) @Max(3) TRUST_PROXY_HOPS = 0;
@@ -29,6 +29,18 @@ class Environment {
   )
   CORS_ORIGINS!: string[];
   @IsIn(['true', 'false']) SWAGGER_ENABLED = 'false';
+  @IsString() @IsNotEmpty() HTTP_HOST = '0.0.0.0';
+  @Type(() => Number) @IsInt() @Min(1) @Max(10_485_760) HTTP_BODY_LIMIT_BYTES = 262_144;
+  @Type(() => Number) @IsInt() @Min(1) @Max(300_000) HTTP_REQUEST_TIMEOUT_MS = 30_000;
+  @Type(() => Number) @IsInt() @Min(1) @Max(300_000) HTTP_HEADERS_TIMEOUT_MS = 35_000;
+  @Type(() => Number) @IsInt() @Min(1) @Max(300_000) HTTP_KEEP_ALIVE_TIMEOUT_MS = 5000;
+  @Type(() => Number) @IsInt() @Min(1000) @Max(3_600_000) HTTP_THROTTLE_TTL_MS = 60_000;
+  @Type(() => Number) @IsInt() @Min(1) @Max(100_000) HTTP_THROTTLE_LIMIT = 120;
+
+  @Type(() => Number) @IsInt() @Min(1) @Max(65535) port!: number;
+}
+
+class Environment extends HttpEnvironment {
   @IsIn(['true', 'false']) REGISTRATION_ENABLED = 'false';
   @IsString() @IsNotEmpty() JWT_ISSUER!: string;
   @IsString() @IsNotEmpty() JWT_AUDIENCE!: string;
@@ -38,14 +50,6 @@ class Environment {
   @Type(() => Number) @IsInt() @Min(1) @Max(90) REFRESH_TOKEN_TTL_DAYS = 30;
   @Type(() => Number) @IsInt() @Min(10) @Max(15) BCRYPT_SALT_ROUNDS = 12;
   @Type(() => Number) @IsInt() @Min(0) @Max(30) JWT_CLOCK_TOLERANCE_SECONDS = 5;
-
-  @IsString() @IsNotEmpty() HTTP_HOST = '0.0.0.0';
-  @Type(() => Number) @IsInt() @Min(1) @Max(10_485_760) HTTP_BODY_LIMIT_BYTES = 262_144;
-  @Type(() => Number) @IsInt() @Min(1) @Max(300_000) HTTP_REQUEST_TIMEOUT_MS = 30_000;
-  @Type(() => Number) @IsInt() @Min(1) @Max(300_000) HTTP_HEADERS_TIMEOUT_MS = 35_000;
-  @Type(() => Number) @IsInt() @Min(1) @Max(300_000) HTTP_KEEP_ALIVE_TIMEOUT_MS = 5000;
-  @Type(() => Number) @IsInt() @Min(1000) @Max(3_600_000) HTTP_THROTTLE_TTL_MS = 60_000;
-  @Type(() => Number) @IsInt() @Min(1) @Max(100_000) HTTP_THROTTLE_LIMIT = 120;
 
   @Type(() => Number) @IsInt() @Min(1) @Max(100) DB_POOL_MAX = 10;
   @Type(() => Number) @IsInt() @Min(1) @Max(10) DB_RETRY_ATTEMPTS = 3;
@@ -73,19 +77,49 @@ class Environment {
 
   @IsUrl({ protocols: ['postgres', 'postgresql'], require_tld: false, require_protocol: true })
   databaseUrl!: string;
-  @Type(() => Number) @IsInt() @Min(1) @Max(65535) port!: number;
 }
 
-export function createConfiguration(service: ServiceName) {
-  const prefix = service.toUpperCase();
-  const env = plainToInstance(Environment, {
-    ...process.env,
-    databaseUrl: process.env[`${prefix}_DATABASE_URL`],
-    port: process.env[`${prefix}_PORT`],
-  });
+function validateEnvironment(env: HttpEnvironment) {
   const errors = validateSync(env, { validationError: { target: false, value: false } });
   if (errors.length)
     throw new Error(`Invalid environment: ${errors.map((error) => error.property).join(', ')}`);
+  if (env.NODE_ENV === 'production' && env.SWAGGER_ENABLED === 'true')
+    throw new Error('Public Swagger must be disabled in production');
+}
+
+function httpSettings(env: HttpEnvironment) {
+  return {
+    port: env.port,
+    host: env.HTTP_HOST,
+    logLevel: env.LOG_LEVEL,
+    trustProxyHops: env.TRUST_PROXY_HOPS,
+    origins: env.CORS_ORIGINS,
+    swaggerEnabled: env.SWAGGER_ENABLED === 'true',
+    bodyLimitBytes: env.HTTP_BODY_LIMIT_BYTES,
+    requestTimeoutMs: env.HTTP_REQUEST_TIMEOUT_MS,
+    headersTimeoutMs: env.HTTP_HEADERS_TIMEOUT_MS,
+    keepAliveTimeoutMs: env.HTTP_KEEP_ALIVE_TIMEOUT_MS,
+    throttleTtlMs: env.HTTP_THROTTLE_TTL_MS,
+    throttleLimit: env.HTTP_THROTTLE_LIMIT,
+  };
+}
+
+export function createBffHttpConfiguration() {
+  const env = plainToInstance(HttpEnvironment, {
+    ...process.env,
+    port: process.env.BFF_PORT ?? '3002',
+  });
+  validateEnvironment(env);
+  return httpSettings(env);
+}
+
+export function createConfiguration(service: 'auth') {
+  const env = plainToInstance(Environment, {
+    ...process.env,
+    databaseUrl: process.env.AUTH_DATABASE_URL,
+    port: process.env.AUTH_PORT,
+  });
+  validateEnvironment(env);
 
   const sessionMaxAgeMs = ms(env.SESSION_MAX_AGE as ms.StringValue);
   if (!Number.isSafeInteger(sessionMaxAgeMs) || sessionMaxAgeMs <= 0)
@@ -109,25 +143,9 @@ export function createConfiguration(service: ServiceName) {
   const privateKey = readFileSync(env.JWT_PRIVATE_KEY_FILE, 'utf8');
   if (!createPublicKey(createPrivateKey(privateKey)).equals(parsedPublicKey))
     throw new Error('JWT key pair does not match');
-  if (env.NODE_ENV === 'production' && env.SWAGGER_ENABLED === 'true')
-    throw new Error('Public Swagger must be disabled in production');
-
   return {
     service,
-    http: {
-      port: env.port,
-      host: env.HTTP_HOST,
-      logLevel: env.LOG_LEVEL,
-      trustProxyHops: env.TRUST_PROXY_HOPS,
-      origins: env.CORS_ORIGINS,
-      swaggerEnabled: env.SWAGGER_ENABLED === 'true',
-      bodyLimitBytes: env.HTTP_BODY_LIMIT_BYTES,
-      requestTimeoutMs: env.HTTP_REQUEST_TIMEOUT_MS,
-      headersTimeoutMs: env.HTTP_HEADERS_TIMEOUT_MS,
-      keepAliveTimeoutMs: env.HTTP_KEEP_ALIVE_TIMEOUT_MS,
-      throttleTtlMs: env.HTTP_THROTTLE_TTL_MS,
-      throttleLimit: env.HTTP_THROTTLE_LIMIT,
-    },
+    http: httpSettings(env),
     database: {
       url: env.databaseUrl,
       poolMax: env.DB_POOL_MAX,

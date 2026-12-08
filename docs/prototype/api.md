@@ -30,6 +30,16 @@ $headers = @{ Authorization = "Bearer $($session.accessToken)" }
 Invoke-RestMethod "$base/auth/me" -Headers $headers
 ```
 
+## Workspace read
+
+After login, call `GET /api/v1/workspace` over Nginx or directly through the local BFF on port 3002. Use the browser session cookie or send the same Bearer header as in the preceding example.
+
+```powershell
+Invoke-RestMethod "$base/workspace" -Headers $headers
+```
+
+The response contains `user.id`, `user.role`, `organization.id` and `organization.name`. An optional `organizationId` query parameter restricts the lookup to that organization. A different organization returns 403, a missing or revoked session returns 401, an unavailable transport returns 503 and a timed-out request returns 504.
+
 ## Email verification, recovery and 2FA
 
 With `AUTH_REQUIRE_EMAIL_VERIFICATION=true`, registration returns `verificationRequired: true` until the email is confirmed. The frontend reads the token from its email link fragment and sends `{ token }` to `POST /auth/email-confirmation`. The user then signs in. To request a new link, send `{ email }` to `POST /auth/email-confirmation/request`.
