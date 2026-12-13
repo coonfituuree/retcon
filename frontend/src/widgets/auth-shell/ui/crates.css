@@ -1,0 +1,147 @@
+/* Both faces meet at 59% of the width. Their slopes match the floor grid. */
+.illustration {
+  width: min(85%, 54vh, 32rem);
+  aspect-ratio: 1;
+  align-self: center;
+  position: relative;
+  container-type: inline-size;
+  margin-block: 2rem;
+}
+
+.illustration::before {
+  content: "";
+  position: absolute;
+  inset: 50% -7% 7% 5%;
+  background: #134b3e55;
+  clip-path: polygon(0 45%, 42% 2%, 100% 52%, 60% 100%);
+  filter: blur(12px);
+  box-shadow: 0 0 4rem #1f5846;
+}
+
+.crate {
+  --face: #237c70;
+  --edge: #104e48;
+  --inside: #103e39;
+  --rim: #6ea99b;
+  position: absolute;
+  inset: 27% 0 0;
+  filter: drop-shadow(0 2cqw 1.2cqw #002f2744);
+}
+
+.crate.top {
+  --face: #f4b942;
+  --edge: #c6801e;
+  --inside: #915815;
+  --rim: #ffda7a;
+  top: 0;
+}
+
+.lid,
+.lid::before,
+.lid::after {
+  position: absolute;
+  clip-path: polygon(41% 0, 100% 20.3cqw, 59% 40.3cqw, 0 20cqw);
+}
+
+.lid {
+  width: 100%;
+  height: 41cqw;
+  background: var(--rim);
+}
+
+.lid::before,
+.lid::after {
+  content: "";
+  inset: 1.9cqw 4.5cqw;
+  transform-origin: top center;
+  transform: scaleY(0.905);
+  background: linear-gradient(90deg, var(--inside) 40%, var(--edge) 40%);
+}
+
+.lid::after {
+  top: 16cqw;
+  background: #362c141c;
+}
+
+.side {
+  position: absolute;
+  top: 19.9cqw;
+  width: 59%;
+  height: 28cqw;
+  background: linear-gradient(0deg, #0001, transparent 70%), var(--face);
+  transform: skewY(19deg);
+  transform-origin: top left;
+  border-radius: 0.4cqw 0.4cqw 1.25cqw 1.25cqw;
+  box-shadow:
+    inset 0 1cqw var(--rim),
+    inset 0 -1.7cqw #0002;
+}
+
+.end {
+  right: 0;
+  width: 41.1%;
+  transform-origin: top right;
+  transform: skewY(-26deg);
+  top: 20.2cqw;
+  background-color: var(--edge);
+}
+
+.side::before,
+.side::after,
+.barcode {
+  position: absolute;
+  content: "";
+}
+.side::before {
+  top: 4.7cqw;
+  height: 4cqw;
+  width: 36%;
+  left: 32%;
+  border-radius: 1cqw;
+  background: var(--inside);
+  box-shadow:
+    inset 0 0.8cqw #0003,
+    0 0.45cqw #fff4;
+}
+
+.side::after {
+  inset: 11cqw 3cqw 3.6cqw;
+  border-radius: 0.8cqw;
+  background: repeating-linear-gradient(
+    90deg,
+    #0002 0 1.1cqw,
+    #fff2 1.1cqw 1.55cqw,
+    transparent 1.55cqw 4.3cqw
+  );
+  box-shadow:
+    inset 0 1cqw #0002,
+    inset 0 -0.55cqw #fff2;
+}
+
+.barcode {
+  z-index: 1;
+  left: 7cqw;
+  top: 13.1cqw;
+  width: 16cqw;
+  height: 9cqw;
+  border: 1.6cqw solid #fbf6e9;
+  background: repeating-linear-gradient(
+    90deg,
+    #213730 0 0.5cqw,
+    transparent 0.5cqw 0.83cqw,
+    #213730 0.83cqw 1.07cqw,
+    transparent 1.07cqw 1.65cqw
+  );
+  background-color: #fbf6e9;
+  border-radius: 0.45cqw;
+}
+
+@media (max-width: 720px) {
+  .illustration {
+    position: absolute;
+    right: 5%;
+    top: 12%;
+    width: min(28vw, 9rem);
+    margin: 0;
+  }
+}

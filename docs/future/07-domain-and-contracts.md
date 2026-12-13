@@ -2,7 +2,7 @@
 
 ## Shared domain language
 
-A container is a returnable asset or an accounted quantity of identical assets. A product is the content of a delivery. The owner owns the container; the holder possesses it. A counterparty is a company's business partner, while a Retcon organization is an isolated workspace. These concepts may be related but are not interchangeable.
+Delivery lines distinguish products from packaging. Each packaging line records its return policy. Returnable containers have a circulation history. Non-returnable packaging is counted on the delivery document without opening a return obligation. The owner owns the container and the holder possesses it. A counterparty is a business partner, while a Retcon organization is an isolated workspace.
 
 A transfer records a change in physical location or responsible holder. A request expresses intent, a trip represents transport execution, acceptance confirms a fact, and a charge is a financial consequence with a specific basis. A GPS point is a device observation, not an acceptance record.
 
@@ -12,11 +12,13 @@ A transfer records a change in physical location or responsible holder. A reques
 | --------------- | ------------------------------------------- | ---------------------------------------------------------------------- |
 | Identity        | Organization, User, Session, Permission     | Organization, user, permissions and scopes                             |
 | Registry        | Counterparty, Site, ContainerType, Product  | Business details, address, site coordinates, units and characteristics |
+| Registry        | PartnerLink                                 | Supplier, seller, permitted sites, confirmation and revocation         |
 | Inventory       | Container, StockBucket, Reservation         | Type, owner, holder, location, condition and version                   |
 | Inventory       | Movement, MovementLine, ReturnObligation    | Source, destination, items or quantities, contract and obligation      |
 | Inventory       | CountSession, DiscrepancyCase, Resolution   | Observation, expected state, conflict and decision                     |
 | Commerce        | Contract, ContractVersion, Order, OrderLine | Terms, effective period, products, containers, delivery and return     |
 | Logistics       | Trip, Stop, Vehicle, Assignment             | Trip, stop order, capacity, driver, plan and actual outcome            |
+| Logistics       | StopAllocation                              | Stop, recipient site, delivery line, planned and loaded quantities     |
 | Tracking        | Device, TrackingSession, Position           | Device, authorized trip, time, coordinates and accuracy                |
 | Settlements     | Charge, Payment, Allocation, DepositEntry   | Charge, payment, allocation and deposit movement                       |
 | Settlements     | JournalEntry, JournalLine, AccountingPeriod | Balanced operation, lines and period                                   |

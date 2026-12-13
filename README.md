@@ -47,7 +47,7 @@ The initial milestone covers identity, container accounting, offline capture, sy
 | Local backend environment      | Prepared: Auth, BFF, PostgreSQL, Redis and Nginx in Docker Compose, configuration examples and CI                       |
 | Workspace API                  | Implemented: BFF workspace read through Auth gRPC                                                                       |
 | Accounting and synchronization | Planned project capabilities; their services are not included in the current working tree                               |
-| Client                         | Next.js scaffold exists; the working UI and offline queue are not implemented                                           |
+| Web client                     | [Next.js workspace](frontend/README.md) with sign-in, profile settings, sessions and staff access                       |
 | Verification                   | Static checks and a repeatable gRPC test are available; business experiments remain planned                             |
 | Research and review            | Written analysis and plans are available; interviews and supervisor feedback still require factual records              |
 
@@ -63,7 +63,7 @@ I use **NestJS, TypeScript, @nestjs/config, TypeORM, PostgreSQL, Redis, gRPC, Pr
 
 ```text
 retcon/
-  frontend/             Next.js scaffold; separate from current backend work
+  frontend/             Next.js sign-in and organization workspace
   infra/                Nginx configuration
   services/
     auth/               Identity HTTP API and workspace gRPC server

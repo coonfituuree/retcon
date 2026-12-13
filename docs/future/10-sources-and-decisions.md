@@ -70,7 +70,7 @@ These sources verify technical capabilities. Service boundaries, financial rules
 | Separate monetary and quantity registers       | Physical returns and financial resolution occur independently  | Links and intermediate states need consistent presentation             |
 | Separate Logistics and Tracking                | Trip planning and coordinate streams have different workloads  | Device, driver and trip relationships must be verifiable               |
 | Serialized MVP                                 | Matches the original topic and supports clear conflict testing | Quantity-based accounting remains a separate extension                 |
-| Mobile web client for the MVP                  | Validates the main process without a separate mobile product   | Background geolocation requires a separate decision                    |
+| Website and companion app                      | Support office, shop and delivery work on the same records     | Test the app on target phones and tablets, including offline use       |
 
 Once confirmed, decisions become ADRs in the [decisions directory](../decisions/README.md), with context, alternatives and consequences. Existing ADRs must not be silently rewritten as if the new architecture had existed from the start.
 
@@ -87,7 +87,7 @@ Once confirmed, decisions become ADRs in the [decisions directory](../decisions/
 | Which accounting system is needed?               | One selected connector after basic export                      | Before the pilot                     |
 | Whose vehicle and device provide GPS?            | The assigned driver or an authorized tracker                   | Before the map phase                 |
 | Which map provider is selected?                  | Replaceable adapter; selection after coverage and terms checks | Before SDK implementation            |
-| What can counterparties see?                     | Only their delivery and an agreed tracking segment             | Before the external portal           |
+| What can counterparties see?                     | Their own deliveries, balances and agreed tracking segment     | Before opening seller access         |
 | How long are coordinates and documents retained? | Separate policies by data type                                 | Before the pilot                     |
 | What load and downtime are acceptable?           | The preliminary quality profile                                | During load and operational tests    |
 

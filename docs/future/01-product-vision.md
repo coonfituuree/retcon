@@ -6,7 +6,7 @@ Retcon is a working environment for companies whose products move in returnable 
 
 The central idea is a closed circulation cycle. Containers are issued, used, returned, inspected, washed or repaired when necessary, and put back into service. If a transition is not recorded, uncertainty appears: a container may still be with a customer, already on its way back, at another warehouse or missing. Retcon should turn that uncertainty into a specific status and a clear next action.
 
-For users, the product will be a web application with workspaces for warehouse staff, managers, dispatchers, accountants and company management, plus a mobile driver interface. A partner portal can follow: customers will see their deliveries, request collection of empty containers, review discrepancies and check settlements.
+Retcon will offer a website and a companion app for phones and tablets. Sellers will open a supplier tab to track their delivery, check its contents and arrange returns. Suppliers will see each recipient's share of a load. Both sides can reconcile returnable containers and see non-returnable packaging in the delivery history. The [partner plan](11-seller-supplier-plan.md) describes the first complete scenario.
 
 ## Why the problem matters
 

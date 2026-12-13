@@ -2,7 +2,7 @@
 
 Retcon is a system that connects returnable-container circulation, product deliveries, warehouse operations, transport movements and settlements with business partners. Its purpose is to give a company a clear answer to four related questions: where its containers are, who is responsible for them, when they will return, and which documents and amounts support that record.
 
-This document series describes the complete future product concept as of 24 October 2026. It includes an accountant workspace, deposits, delivery and container collection, a live supplier map, and a microservice architecture with internal communication over gRPC. This is the target model; a documented capability is not necessarily an implemented feature.
+Start with the [seller and supplier plan](11-seller-supplier-plan.md) for the two-way exchange, mixed packaging, per-shop cargo, live map and companion app for phones and tablets. It includes a worked example and an implementation sequence. The documents below describe planned features and design proposals.
 
 ## Where to start
 
@@ -18,6 +18,7 @@ This document series describes the complete future product concept as of 24 Octo
 | [Requirements and quality](08-requirements-and-quality.md)          | Priorities, acceptance criteria, security and outcome measurement                      |
 | [Delivery roadmap](09-delivery-roadmap.md)                          | Implementation phases, dependencies, verification, risks and demonstration             |
 | [Sources and open decisions](10-sources-and-decisions.md)           | Connections to existing materials, technical sources and research questions            |
+| [Seller and supplier plan](11-seller-supplier-plan.md)              | Partner views, mixed loads, mobile delivery and a two-shop acceptance scenario         |
 
 The first five documents introduce the product. Architecture, data models, requirements and the roadmap should be read together when designing or implementing it: the interface, accounting rules and server contracts must interpret the same operation consistently.
 
@@ -29,7 +30,7 @@ In Retcon, they will belong to one process. An order becomes a trip, the trip ap
 
 ## What exists and what still needs to be built
 
-The repository currently contains NestJS Auth, a BFF, an internal gRPC workspace read, organizations, users, roles, sessions, PostgreSQL and Nginx. The client is a Next.js scaffold. Business services for container accounting, settlements, logistics and tracking, working user screens and business-service gRPC contracts still need to be implemented. Current startup instructions are in the [main README](../../README.md), and the executable service is described in the [current architecture](../architecture/overview.md).
+The [web client](../../frontend/README.md) covers sign-in, account settings, sessions and staff access. The BFF reads the organization and role from Auth over gRPC. Container accounting, settlements, logistics, tracking and the mobile app are planned. See the [current architecture](../architecture/overview.md) for backend details.
 
 Earlier documents limited the initial milestone to container accounting, offline operations and synchronization conflicts. This concept expands the future product: settlements and accounting support become part of the system, while the map helps organize delivery and returns. A complete ERP, tax reporting and advanced automatic fleet optimization remain separate future possibilities.
 
