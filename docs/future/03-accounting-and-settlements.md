@@ -33,11 +33,13 @@ Items reserved for another purpose, damaged or held elsewhere cannot be issued a
 
 ## Return obligations
 
+Record the return policy on each posted packaging line. A mixed delivery can include returnable crates and non-returnable cartons. Count both in the handover. Only returnable lines enter the formula below and qualify for a return deposit under the agreed terms. Any separate packaging price belongs in settlements. Later changes to the packaging catalog preserve the original line terms.
+
 For a selected counterparty, container type, owner and contract, the outstanding return obligation is calculated from confirmed operations:
 
 ```text
 Closing obligation = opening obligation
-                   + transferred to the counterparty
+                   + returnable units transferred to the counterparty
                    − accepted back
                    − obligations formally discharged
                    ± documented adjustments

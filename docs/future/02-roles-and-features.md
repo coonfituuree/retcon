@@ -4,7 +4,7 @@
 
 A company in Retcon will be a workspace with its own warehouses, users, counterparties, contracts and circulation rules. Branches can share master data while retaining separate balances and responsibilities. A counterparty does not automatically become a system user: it can receive restricted access to its own operations.
 
-For the MVP, the proposed model is one company workspace with partners represented as counterparties. Exchange between two fully independent Retcon organizations will come later and requires explicit agreement on shared documents and statuses.
+For the MVP, each supplier manages its workspace. A confirmed [seller–supplier link](11-seller-supplier-plan.md) gives a seller access to its own deliveries, tracking and balances across linked suppliers. The supplier retains control of its internal records. Exchanging full records between independent workspaces requires a separate agreement.
 
 ## User roles
 

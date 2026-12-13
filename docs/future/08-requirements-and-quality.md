@@ -38,8 +38,12 @@ Every requirement in this document belongs to the future product and currently h
 | FUT-26 | Quantity-based accounting        | Development | Quantities by type, owner, location and condition reconcile with the journal and do not duplicate serialized items                      |
 | FUT-27 | Container maintenance            | Development | Unserviceable containers cannot be issued until authorized repair or inspection completion                                              |
 | FUT-28 | Optimization and forecasting     | Development | A recommendation explains its inputs and is compared with manual planning using selected metrics                                        |
+| FUT-29 | Seller workspace                 | MVP         | A seller switches suppliers and sees only its own cargo, balance and permitted map segment. Revocation ends live access.                |
+| FUT-30 | Supplier load by recipient       | MVP         | A supplier sees each stop's goods and packaging. Allocations reconcile with the trip load across two shops.                             |
+| FUT-31 | Mixed packaging                  | MVP         | Both packaging types appear in history. Only accepted returnable units create return obligations.                                       |
+| FUT-32 | Phone and tablet app             | Pilot       | On both device types, an offline handover survives restart and synchronizes once. The website shows the same accepted balance.          |
 
-This MVP is broader than the initial Auth milestone. If resources are limited, reduce module depth: one container type, one currency, simple contract terms and manually ordered stops. Preserve the connection between returns, the map and settlements.
+Use the [two-shop scenario](11-seller-supplier-plan.md#worked-acceptance-scenario) to verify these requirements. The proposed MVP uses one currency, simple contract terms and manually ordered stops. The pilot expands seller access to the full portal and tests the companion app.
 
 ## Non-functional requirements
 

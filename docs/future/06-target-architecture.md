@@ -27,7 +27,7 @@ External integrations sit behind adapters. A mapping outage should affect route 
 ```mermaid
 flowchart TB
   Web["Next.js web application"] -->|HTTPS| Edge["Nginx and TLS"]
-  Mobile["Driver mobile interface"] -->|HTTPS| Edge
+  Mobile["Phone and tablet app"] -->|HTTPS| Edge
   Edge --> Gateway["API Gateway / BFF"]
   Gateway -->|gRPC| Auth["Identity"]
   Gateway -->|gRPC| Registry["Registry"]
@@ -134,6 +134,7 @@ Development uses Docker Compose. Container orchestration can follow demonstrated
 ```text
 retcon/
   frontend/                       web workspace and initial driver interface
+  mobile/                         proposed companion app for phones and tablets
   services/
     auth/                         existing Identity with later extensions
     gateway/                      HTTP BFF and SSE adaptation

@@ -8,6 +8,8 @@ The plan assumes individual development, with potential future contributors. Cal
 
 New `FUT-*` references identify requirements in the [specification](08-requirements-and-quality.md). Actual `RET-*` IDs are added after tasks are created; existing IDs are not repurposed to describe invented completed work.
 
+Follow the [seller and supplier implementation order](11-seller-supplier-plan.md#implementation-order) for the diploma scenario. Start phase 6 after phase 2 to exercise offline conflicts early. Include seller access in phase 1, mixed packaging in phases 2–3 and recipient allocations in phases 3–5. Verify FUT-29–31 before completing phase 7 and the phone and tablet app (FUT-32) in phase 8.
+
 ## Phase 0 Research and technical discovery
 
 **Outcome.** One pilot process is clarified, and gRPC communication between NestJS services is demonstrated. Container type, participants, return conditions, financial bases and GPS source are identified.
@@ -24,7 +26,7 @@ For the technical spike, use the official NestJS `Transport.GRPC` and `@GrpcMeth
 
 **Outcome.** A user signs into their organization's workspace, sees permitted sites and can prepare accounting master data.
 
-Extend Identity, create the BFF and Registry, and define permissions. Reuse existing Auth methods and configuration according to the [current runbook](../architecture/backend.md). Adapt HTTP protection through a separate transport layer; implement gRPC checks using the verified phase 0 spike. Add migrations and isolated service credentials.
+Extend Identity and the existing BFF, create Registry and define permissions for confirmed seller links. Reuse existing Auth methods and configuration according to the [current runbook](../architecture/backend.md). Adapt HTTP protection through a separate transport layer and extend gRPC checks from the existing workspace read. Add migrations and isolated service credentials.
 
 **Verification.** FUT-01–03; negative cross-organization scenarios; import preview; current startup instructions. CI passes build, type checks, lint, formatting and new access-control checks.
 

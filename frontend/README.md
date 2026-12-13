@@ -1,36 +1,23 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Retcon web client
 
-## Getting Started
+Run `corepack pnpm install --frozen-lockfile` and `corepack pnpm dev` from `frontend/`. Open [localhost:3000](http://localhost:3000). The default local setup expects [Auth and the BFF](../docs/architecture/backend.md#local-nodejs) on ports 3001 and 3002.
 
-First, run the development server:
+Registration creates an organization and its first administrator. In `/workspace`, administrators can rename the organization and manage staff. Each user can edit their profile, change sign-in settings and revoke sessions.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Frontend structure
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Routes in `src/app` compose widgets and features. The sign-in form in `features/auth/ui` uses React Hook Form. Its Zod schemas and TanStack Query hooks live in `model`, and `api` contains the Auth requests. The workspace combines features with user, organization and session data from `entities`. Shared controls and HTTP transport live in `shared`. Import each slice through its public `index.ts`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Configuration
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The browser sends the session cookie to Auth and the BFF. Use the same hostname for all three services. Set `AUTH_FRONTEND_URL` to the site origin and include it in `CORS_ORIGINS` in `services/.env`.
 
-## Learn More
+Optional settings in `frontend/.env.local` take effect when Next.js starts or builds.
 
-To learn more about Next.js, take a look at the following resources:
+| Variable                         | When to set it                                                                                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `NEXT_PUBLIC_API_URL`            | Set to `http://localhost:8080/api/v1` to use the gateway for both services. Outside localhost the default is `/api/v1` on the site origin. |
+| `NEXT_PUBLIC_GOOGLE_AUTH`        | Set to `true` after configuring Google OAuth in Auth. Set `AUTH_PUBLIC_URL` to the browser-facing Auth origin used for the callback.       |
+| `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` | Set the public v3 site key when Auth requires reCAPTCHA. Keep the secret in Auth.                                                          |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Email confirmation, password recovery and login codes require [SMTP settings](../docs/architecture/backend.md#email-google-oauth-and-recaptcha).
