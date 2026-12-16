@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package retcon.registry.v1;
+
+service RegistryService {
+  rpc ListEntries (ListEntriesRequest) returns (EntryPage);
+  rpc GetEntry (EntryKey) returns (Entry);
+  rpc CreateEntry (CreateEntryRequest) returns (Entry);
+  rpc ReplaceEntry (ReplaceEntryRequest) returns (Entry);
+  rpc Check (HealthRequest) returns (HealthReply);
+}
+
+message HealthRequest {}
+message HealthReply { bool ready = 1; }
+
+message EntryKey {
+  string kind = 1;
+  string id = 2;
+}
+
+message ListEntriesRequest {
+  string kind = 1;
+  uint32 page = 2;
+  uint32 limit = 3;
+  optional string search = 4;
+  optional bool active = 5;
+}
+
+message EntryFields {
+  string code = 1;
+  string name = 2;
+  optional string partner_role = 3;
+  optional string address = 4;
+  optional string counterparty_id = 5;
+  optional string unit = 6;
+  optional string return_policy = 7;
+}
+
+message CreateEntryRequest {
+  string kind = 1;
+  EntryFields fields = 2;
+}
+
+message ReplaceEntryRequest {
+  string kind = 1;
+  string id = 2;
+  EntryFields fields = 3;
+  uint32 version = 4;
+  optional bool active = 5;
+}
+
+message Entry {
+  string id = 1;
+  string kind = 2;
+  EntryFields fields = 3;
+  uint32 version = 4;
+  bool active = 5;
+  string created_at = 6;
+  string updated_at = 7;
+  string created_by = 8;
+  string updated_by = 9;
+}
+
+message EntryPage {
+  repeated Entry items = 1;
+  uint32 total = 2;
+  uint32 page = 3;
+  uint32 limit = 4;
+}

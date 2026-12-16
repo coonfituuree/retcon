@@ -6,6 +6,7 @@ import type { Role } from './roles';
 
 export * from './roles';
 export * from './workspace';
+export * from './registry';
 export class PrincipalDto {
   @IsUUID() sub!: string;
   @IsUUID() tenantId!: string;

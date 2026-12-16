@@ -14,7 +14,7 @@ import { ConfigService } from '@nestjs/config';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { workspaceGrpc } from '@retcon/contracts';
 import type { GetWorkspaceRequest, Workspace, WorkspacePrincipal } from '@retcon/contracts';
-import jwt from 'jsonwebtoken';
+import { signRpcActor } from '@retcon/platform';
 import { firstValueFrom } from 'rxjs';
 import type { Observable } from 'rxjs';
 
@@ -44,18 +44,11 @@ export class WorkspaceClient implements OnModuleInit {
   }
 
   async getWorkspace(actor: WorkspacePrincipal, input: GetWorkspaceRequest) {
-    const proof = jwt.sign(
-      { tenantId: actor.tenantId, role: actor.role, requestId: actor.requestId },
+    const proof = signRpcActor(
+      actor,
       this.config.getOrThrow<Buffer>('workspaceRpc.key'),
-      {
-        algorithm: 'HS256',
-        issuer: workspaceGrpc.issuer,
-        audience: workspaceGrpc.audience,
-        subject: actor.sub,
-        expiresIn: workspaceGrpc.contextTtlSeconds,
-      },
+      workspaceGrpc,
     );
-
     const metadata = new Metadata();
     metadata.set(workspaceGrpc.metadataKey, proof);
     try {

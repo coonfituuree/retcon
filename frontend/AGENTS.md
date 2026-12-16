@@ -11,3 +11,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Retcon frontend
 
 Use Feature-Sliced Design for every new screen. Keep Next.js routes, layouts and providers in `src/app`. Compose screens in `widgets`, user actions in `features`, domain data in `entities`, and reusable primitives in `shared`. Use `ui`, `model` and `api` as needed. Import a slice through its `index.ts` from higher layers and use relative imports inside the slice. Follow `features/auth` for forms and `widgets/account-workspace` for composition.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

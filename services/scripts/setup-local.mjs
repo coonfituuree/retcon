@@ -25,7 +25,7 @@ if (!existsSync(privatePath)) {
 if (!existsSync(envPath)) {
   const secret = () => randomBytes(24).toString('hex');
   let env = readFileSync(path.join(root, '.env.example'), 'utf8');
-  for (const name of ['auth']) {
+  for (const name of ['auth', 'registry']) {
     const password = secret();
     env = env.replace(
       `${name.toUpperCase()}_DB_PASSWORD=replace-with-generated-secret`,
@@ -39,12 +39,14 @@ if (!existsSync(envPath)) {
   env = env.replaceAll('replace-with-generated-redis-password', secret());
   env = env.replace('replace-with-generated-session-secret', secret());
   env = env.replace('replace-with-generated-workspace-secret', randomBytes(32).toString('hex'));
+  env = env.replace('replace-with-generated-registry-secret', randomBytes(32).toString('hex'));
   writeFileSync(envPath, env, { flag: 'wx', mode: 0o600 });
 }
 
 const existing = parseEnv(readFileSync(envPath, 'utf8'));
 const defaults = parseEnv(readFileSync(path.join(root, '.env.example'), 'utf8'));
 const redisPassword = existing.REDIS_PASSWORD ?? randomBytes(24).toString('hex');
+const registryPassword = existing.REGISTRY_DB_PASSWORD ?? randomBytes(24).toString('hex');
 const additions = {
   ...Object.fromEntries(
     Object.entries(defaults).filter(
@@ -60,6 +62,13 @@ const additions = {
         ].includes(key),
     ),
   ),
+  REGISTRY_DB_PASSWORD: registryPassword,
+  REGISTRY_DATABASE_URL: defaults.REGISTRY_DATABASE_URL.replace(
+    'replace-with-generated-secret',
+    encodeURIComponent(registryPassword),
+  ),
+  REGISTRY_GRPC_BIND: defaults.REGISTRY_GRPC_BIND,
+  REGISTRY_RPC_SECRET: randomBytes(32).toString('hex'),
   REDIS_PASSWORD: redisPassword,
   REDIS_URI: `redis://:${encodeURIComponent(redisPassword)}@localhost:6379/0`,
   SESSION_SECRET: randomBytes(24).toString('hex'),

@@ -1,4 +1,4 @@
-# My Auth API walkthrough
+# Retcon API walkthrough
 
 All API paths below use the prefix `/api/v1`.
 
@@ -39,6 +39,44 @@ Invoke-RestMethod "$base/workspace" -Headers $headers
 ```
 
 The response contains `user.id`, `user.role`, `organization.id` and `organization.name`. An optional `organizationId` query parameter restricts the lookup to that organization. A different organization returns 403, a missing or revoked session returns 401, an unavailable transport returns 503 and a timed-out request returns 504.
+
+## Registry
+
+Use the same session or Bearer header as for the workspace. Cookie writes require the browser's trusted `Origin`. Auth supplies the organization and role. All three employee roles can read their own organization's records. Only `ADMIN` can create or replace them.
+
+| Path under `/api/v1`        | Fields in addition to `code` and `name`                                      |
+| --------------------------- | ---------------------------------------------------------------------------- |
+| `/registry/counterparties`  | `partnerRole` is `SELLER`, `SUPPLIER` or `BOTH`                              |
+| `/registry/sites`           | `address` and optionally `counterpartyId`. Omit the ID for an internal site. |
+| `/registry/products`        | `unit`, for example `bottle`                                                 |
+| `/registry/container-types` | `returnPolicy` is `RETURNABLE` or `NON_RETURNABLE`                           |
+
+Use `POST` to create a record. Codes are unique per organization and directory, including archived rows. Use 1–48 ASCII letters, digits, dots, underscores or hyphens, starting with a letter or digit. Codes are stored in uppercase.
+
+```powershell
+$shop = Invoke-RestMethod "$base/registry/counterparties" -Headers $headers -Method Post -ContentType 'application/json' -Body '{"code":"SHOP-A","name":"Shop A","partnerRole":"SELLER"}'
+$site = @{code='DOCK-A'; name='Shop A receiving'; address='12 Abay Avenue'; counterpartyId=$shop.id} | ConvertTo-Json
+Invoke-RestMethod "$base/registry/sites" -Headers $headers -Method Post -ContentType 'application/json' -Body $site
+Invoke-RestMethod "$base/registry/sites?search=DOCK&active=true&page=1&limit=20" -Headers $headers
+```
+
+`GET /registry/{kind}` returns `items`, `total`, `page` and `limit`. Page numbers start at 1. The default limit is 20 and the maximum is 100. Search matches a literal substring in the code or name. Omit `active` to include archived records.
+
+`GET /registry/{kind}/{id}` returns one record. For `PUT` at the same address send all editable fields, the last observed `version` and the desired `active` flag. Each successful replacement increments the version. Set `active` to false to archive and true to restore. Archive or reassign active sites before archiving their counterparty.
+
+For example, a replacement body for a container type at version 1 is
+
+```json
+{
+  "code": "CRATE-01",
+  "name": "Bottle crate",
+  "returnPolicy": "RETURNABLE",
+  "version": 1,
+  "active": true
+}
+```
+
+A missing or foreign record returns 404. Duplicate codes, stale versions and incompatible site links return 409. After a timeout, read the record or search by code before repeating a write.
 
 ## Email verification, recovery and 2FA
 

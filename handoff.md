@@ -25,6 +25,7 @@
 - `docs/future/` — modified, product scope, accounting rules, architecture, requirements and roadmap.
 - `docs/verification.md` — reference, diploma evaluation and baseline checks.
 - `services/auth/`, `services/bff/`, `services/shared/contracts/` — reference, identity and workspace RPC.
+- `services/registry/`, `services/bff/src/registry/` — stage 1 of the [backend plan](docs/architecture/backend-roadmap.md).
 - `services/bff/test/workspace.test.mjs` — reference, access and deadline checks.
 - `frontend/` — Next.js account screens on `frontend-auth`. Follow `frontend/AGENTS.md` for Feature-Sliced Design. Use `src/features/auth` and `src/widgets/account-workspace` as examples.
 - `handoff.md` — created, continuation notes.
@@ -35,10 +36,10 @@
 
 ## Resume point
 
-- The web account flow is written on `frontend-auth`. Build and runtime behavior are unverified. The maintainer asked to skip tests and Docker to conserve laptop resources.
+- The `registry` branch adds organization directories and their HTTP and gRPC APIs. Build and runtime behavior remain unverified. Keep work on the backend, skip tests and leave Docker stopped.
 
 ## Next steps
 
-1. Start Registry with organization-scoped sites, counterparties and packaging types. Reuse the existing workspace identity.
-2. Connect partner permissions and mixed packaging, then Inventory and offline conflict review.
+1. Add invitations, acceptance, site permissions and revocation. Creating a counterparty alone must grant no access.
+2. Implement Inventory and offline conflict review.
 3. Add orders, reconciliation, multi-stop tracking and the companion app. Verify the two-shop scenario across devices.
