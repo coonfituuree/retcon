@@ -1,0 +1,130 @@
+syntax = "proto3";
+
+package retcon.registry.v1;
+
+service RegistryService {
+  rpc ListEntries (ListEntriesRequest) returns (EntryPage);
+  rpc GetEntry (EntryKey) returns (Entry);
+  rpc CreateEntry (CreateEntryRequest) returns (Entry);
+  rpc ReplaceEntry (ReplaceEntryRequest) returns (Entry);
+  rpc InvitePartner (InvitePartnerRequest) returns (PartnerLink);
+  rpc ChangePartnerLink (ChangePartnerLinkRequest) returns (PartnerLink);
+  rpc ListPartnerLinks (ListPartnerLinksRequest) returns (PartnerLinkPage);
+  rpc GetPartnerLink (GetPartnerLinkRequest) returns (PartnerLinkDetails);
+  rpc Check (HealthRequest) returns (HealthReply);
+}
+
+message InvitePartnerRequest {
+  string seller_id = 1;
+  string counterparty_id = 2;
+  repeated string site_ids = 3;
+  string supplier_name = 4;
+  string seller_name = 5;
+}
+
+message ChangePartnerLinkRequest {
+  string id = 1;
+  string action = 2;
+}
+
+message ListPartnerLinksRequest {
+  optional string side = 1;
+  string state = 2;
+  uint32 page = 3;
+  uint32 limit = 4;
+}
+
+message GetPartnerLinkRequest {
+  string id = 1;
+  optional string site_id = 2;
+}
+
+message PartnerLink {
+  string id = 1;
+  string supplier_id = 2;
+  string supplier_name = 3;
+  string seller_id = 4;
+  string seller_name = 5;
+  optional string counterparty_id = 6;
+  string state = 7;
+  string invited_at = 8;
+  string expires_at = 9;
+  optional string accepted_at = 10;
+  optional string closed_at = 11;
+}
+
+message PartnerLinkPage {
+  repeated PartnerLink items = 1;
+  uint32 page = 2;
+  uint32 limit = 3;
+  uint32 total = 4;
+}
+
+message PartnerSite {
+  string id = 1;
+  string name = 2;
+  optional string address = 3;
+}
+
+message PartnerLinkDetails {
+  PartnerLink link = 1;
+  repeated PartnerSite sites = 2;
+}
+
+message HealthRequest {}
+message HealthReply { bool ready = 1; }
+
+message EntryKey {
+  string kind = 1;
+  string id = 2;
+}
+
+message ListEntriesRequest {
+  string kind = 1;
+  uint32 page = 2;
+  uint32 limit = 3;
+  optional string search = 4;
+  optional bool active = 5;
+}
+
+message EntryFields {
+  string code = 1;
+  string name = 2;
+  optional string partner_role = 3;
+  optional string address = 4;
+  optional string counterparty_id = 5;
+  optional string unit = 6;
+  optional string return_policy = 7;
+}
+
+message CreateEntryRequest {
+  string kind = 1;
+  EntryFields fields = 2;
+}
+
+message ReplaceEntryRequest {
+  string kind = 1;
+  string id = 2;
+  EntryFields fields = 3;
+  uint32 version = 4;
+  optional bool active = 5;
+}
+
+message Entry {
+  string id = 1;
+  string kind = 2;
+  EntryFields fields = 3;
+  uint32 version = 4;
+  bool active = 5;
+  string created_at = 6;
+  string updated_at = 7;
+  string created_by = 8;
+  string updated_by = 9;
+}
+
+message EntryPage {
+  repeated Entry items = 1;
+  uint32 total = 2;
+  uint32 page = 3;
+  uint32 limit = 4;
+}

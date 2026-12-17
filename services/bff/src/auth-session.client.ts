@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { WorkspacePrincipal } from '@retcon/contracts';
+import { trustedOrigin } from '@retcon/platform';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import type { Request } from 'express';
@@ -30,6 +31,12 @@ export class AuthSessionClient {
     if (authorization !== undefined) {
       headers.Authorization = authorization;
     } else if (cookie) {
+      if (
+        !['GET', 'HEAD', 'OPTIONS'].includes(request.method) &&
+        !trustedOrigin(request, this.config)
+      ) {
+        throw new ForbiddenException('Untrusted request origin');
+      }
       headers.Cookie = cookie;
     } else {
       throw new UnauthorizedException('Authentication required');

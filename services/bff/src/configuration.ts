@@ -1,4 +1,9 @@
-import { createBffHttpConfiguration, readGrpcAddress, readWorkspaceRpcKey } from '@retcon/platform';
+import {
+  createBffHttpConfiguration,
+  readGrpcAddress,
+  readRpcKey,
+  readWorkspaceRpcKey,
+} from '@retcon/platform';
 
 function readTimeout(name: 'BFF_AUTH_HTTP_TIMEOUT_MS' | 'BFF_GRPC_TIMEOUT_MS') {
   const timeout = Number(process.env[name] ?? '2000');
@@ -26,6 +31,11 @@ export function bffConfiguration() {
     http: createBffHttpConfiguration(),
     session: { name: process.env.SESSION_NAME ?? 'retcon.sid' },
     authHttp: { origin: authUrl.origin, timeoutMs: readTimeout('BFF_AUTH_HTTP_TIMEOUT_MS') },
+    registryRpc: {
+      target: readGrpcAddress('BFF_REGISTRY_GRPC_TARGET'),
+      key: process.env.REGISTRY_RPC_SECRET === undefined ? null : readRpcKey('REGISTRY_RPC_SECRET'),
+      timeoutMs: readTimeout('BFF_GRPC_TIMEOUT_MS'),
+    },
     workspaceRpc: {
       target: readGrpcAddress('BFF_AUTH_GRPC_TARGET'),
       timeoutMs: readTimeout('BFF_GRPC_TIMEOUT_MS'),

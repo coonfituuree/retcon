@@ -41,21 +41,23 @@ I do not claim measured economic savings, environmental benefits or a new crypto
 
 The initial milestone covers identity, container accounting, offline capture, synchronization and conflict review. Its original scope deferred financial settlement, route planning, RFID equipment and a production HA platform. The [expanded future scope](docs/future/README.md) now includes settlements, deposits, delivery and collection planning, and a live supplier map. A complete ERP and advanced route optimization remain later possibilities; these plans do not change the current implementation status.
 
-| Area                           | Current status                                                                                                          |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| Identity backend               | Implemented: organization roles, Redis sessions, RS256 JWT, email confirmation, 2FA, password recovery and Google OAuth |
-| Local backend environment      | Prepared: Auth, BFF, PostgreSQL, Redis and Nginx in Docker Compose, configuration examples and CI                       |
-| Workspace API                  | Implemented: BFF workspace read through Auth gRPC                                                                       |
-| Accounting and synchronization | Planned project capabilities; their services are not included in the current working tree                               |
-| Web client                     | [Next.js workspace](frontend/README.md) with sign-in, profile settings, sessions and staff access                       |
-| Verification                   | Static checks and a repeatable gRPC test are available; business experiments remain planned                             |
-| Research and review            | Written analysis and plans are available; interviews and supervisor feedback still require factual records              |
+| Area                           | Current status                                                                                                                            |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity backend               | Implemented: organization roles, Redis sessions, RS256 JWT, email confirmation, 2FA, password recovery and Google OAuth                   |
+| Local backend environment      | Prepared: Auth, BFF, Registry, PostgreSQL, Redis and Nginx in Docker Compose, configuration examples and CI                               |
+| Workspace API                  | Implemented: BFF workspace read through Auth gRPC                                                                                         |
+| Registry                       | Organization directories for counterparties, sites, products and packaging. See the [backend plan](docs/architecture/backend-roadmap.md). |
+| Partner links                  | [Invitations and access to agreed sites](docs/prototype/api.md#partner-links) for suppliers and sellers.                                  |
+| Accounting and synchronization | Planned project capabilities; their services are not included in the current working tree                                                 |
+| Web client                     | [Next.js workspace](frontend/README.md) with sign-in, profile settings, sessions and staff access                                         |
+| Verification                   | Static checks and a repeatable gRPC test are available; business experiments remain planned                                               |
+| Research and review            | Written analysis and plans are available; interviews and supervisor feedback still require factual records                                |
 
 “Implemented” describes available source code. It does not mean that every acceptance scenario has passed.
 
 ## Architecture and technologies
 
-The backend runs Auth and a BFF. Nginx routes login and account requests to Auth and routes the workspace read to the BFF. The BFF validates the browser cookie or Bearer JWT through Auth and calls the private workspace gRPC method. Auth owns PostgreSQL identity data and Redis sessions. The [current architecture](docs/architecture/overview.md) shows this path.
+Nginx routes account requests to Auth and sends workspace, directory and partner requests to the BFF. The BFF validates the browser cookie or Bearer JWT through Auth and sends signed requests over private gRPC. Registry stores each organization's directories in a separate PostgreSQL database. Auth owns PostgreSQL identity data and Redis sessions. The [current architecture](docs/architecture/overview.md) shows this path.
 
 I use **NestJS, TypeScript, @nestjs/config, TypeORM, PostgreSQL, Redis, gRPC, Protocol Buffers, express-session, class-validator, class-transformer, bcrypt, jsonwebtoken, Pino, pnpm, Docker Compose and Nginx**. I selected **Next.js** for the client. I document alternatives and tradeoffs in the [technology comparison](docs/research/technology-comparison.md).
 
@@ -67,7 +69,8 @@ retcon/
   infra/                Nginx configuration
   services/
     auth/               Identity HTTP API and workspace gRPC server
-    bff/                Workspace HTTP API and Auth gRPC client
+    bff/                Workspace and Registry HTTP API and gRPC clients
+    registry/           Organization directories, partner links and migrations
     shared/contracts/   Identity types and Protobuf contracts
     shared/platform/    Configuration, security, HTTP and logging
     scripts/            Local setup and healthcheck
@@ -92,7 +95,7 @@ retcon/
 | [Requirements](docs/requirements.md)                            | Project goals, current Identity acceptance criteria and priorities                          |
 | [Architecture](docs/architecture/overview.md)                   | Context, use cases, executable components and data ownership                                |
 | [Architectural decisions](docs/decisions/README.md)             | Reasons and consequences of current implementation choices                                  |
-| [API prototype](docs/prototype/api.md)                          | Available Auth requests, inputs and expected outputs                                        |
+| [API prototype](docs/prototype/api.md)                          | Auth, workspace and directory requests                                                      |
 | [Verification](docs/verification.md)                            | Current checks and the evaluation plan                                                      |
 | [Project management](docs/management/project-plan.md)           | Ownership, issue workflow, milestones and dependencies                                      |
 | [Risks and review](docs/management/risks-and-review.md)         | Risks, supervisor feedback and remaining evidence                                           |
@@ -109,14 +112,14 @@ pnpm setup:local
 pnpm up
 ```
 
-Setup creates local credentials and RSA keys, preserves existing values and adds missing backend integration settings to an existing environment file. The current stack starts Auth, BFF, PostgreSQL, Redis and Nginx. Re-run pnpm setup:local when upgrading an existing checkout.
+Setup creates local credentials and RSA keys, preserves existing values and adds missing backend integration settings to an existing environment file. The current stack starts Auth, BFF, Registry, PostgreSQL, Redis and Nginx. Re-run pnpm setup:local when upgrading an existing checkout.
 
 - API: http://localhost:8080/api/v1
 - Gateway health: http://localhost:8080/health
 - Logs: `docker compose logs -f auth`
 - Stop: `pnpm down` (the database volume is preserved)
 
-For local Node.js development I use `pnpm infra:up` and `pnpm dev` instead of `pnpm up`. Auth then listens on port 3001 and BFF on port 3002. The workspace RPC listens on loopback port 50051. Auth Swagger is available at http://localhost:3001/docs. Full Compose does not expose Swagger. The [backend runbook](docs/architecture/backend.md) describes configuration and operational limits.
+For local Node.js development I use `pnpm infra:up` and `pnpm dev` instead of `pnpm up`. Auth then listens on port 3001 and BFF on port 3002. Workspace and Registry gRPC listen on loopback ports 50051 and 50052 respectively. Auth Swagger is available at http://localhost:3001/docs. Full Compose does not expose Swagger. The [backend runbook](docs/architecture/backend.md) describes configuration and operational limits.
 
 ## Checks and evaluation
 
@@ -133,6 +136,6 @@ pnpm audit --prod
 
 The gRPC check verifies the BFF route, organization isolation and deadlines. I describe live Auth scenarios and the future project evaluation in the [verification plan](docs/verification.md).
 
-Compose is a development environment. Auth applies TypeORM migrations on startup. Production requires TLS, backups and an operational recovery procedure. Revoking a session invalidates its cookie, access JWT and refresh family.
+Compose is a development environment. Auth and Registry apply TypeORM migrations on startup. Production requires TLS, backups and an operational recovery procedure. Revoking a session invalidates its cookie, access JWT and refresh family.
 
 I use YouTrack issue references in commits and branches and record actual review outcomes. Repository availability, documentation presence and a submission tag do not establish completed interviews, approved deliverables or passed experiments.

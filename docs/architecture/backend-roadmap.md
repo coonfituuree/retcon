@@ -1,0 +1,29 @@
+# Backend delivery plan
+
+The supplier sends goods to several shops on one trip. Each shop sees its own deliveries and hands empty containers back. Both parties need to explain the balance from confirmed operations. The [two-shop example](../future/11-seller-supplier-plan.md#worked-acceptance-scenario) is the reference scenario.
+
+Auth owns identity and sessions. The BFF authenticates each request and passes signed context to the service that owns the data. Web and mobile clients share the HTTP API. Each stage adds the necessary internal gRPC contracts, migrations, configuration and public endpoints.
+
+The HTTP API covers stages 1 and 2. See [directory operations](../prototype/api.md#registry) and [partner invitations](../prototype/api.md#partner-links). Inventory is next.
+
+## Delivery order
+
+| Stage | Service and scope                                 | Observable outcome                                                                                                                                                                                                                                       |
+| ----- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Registry and BFF                                  | An administrator registers shops, sites, products and both kinds of packaging. Staff can find them by code or name within their organization.                                                                                                            |
+| 2     | Partner links in Registry and permissions in Auth | A supplier invites a shop to specific sites. The seller accepts, switches between linked suppliers and loses access when a link is revoked.                                                                                                              |
+| 3     | Inventory                                         | Issue, reserve, transfer, inspect and return serialized items. Record non-returnable quantities separately. Each item has a holder, version and movement history.                                                                                        |
+| 4     | Offline synchronization and conflict review       | The BFF accepts operation batches. Inventory records each result with its operation ID in the same transaction as the movement. Replays return the saved result. A conflicting transfer remains available for an administrator to resolve with a reason. |
+| 5     | Commerce                                          | Contract versions fix return terms at issue. Order lines allocate goods and packaging to sites. Partial handovers leave an open quantity. A shop can request a separate pickup.                                                                          |
+| 6     | Settlements                                       | Track deposits, charges, payments and adjustments by contract. Reconcile money and return obligations separately. Replayed events have one financial effect.                                                                                             |
+| 7     | Logistics                                         | Assign drivers and vehicles, order stops and reconcile the planned load with each recipient's allocation. Record actual delivery and pickup separately.                                                                                                  |
+| 8     | Tracking                                          | Accept timestamped locations from the assigned device. Publish permitted updates through the BFF. Mark stale positions and end access on completion, cancellation or revocation.                                                                         |
+| 9     | Documents and Notifications                       | Preserve handover documents, evidence and corrections. Deliver deduplicated notices for approaching deliveries, overdue returns and disputes.                                                                                                            |
+| 10    | Reporting and evaluation                          | Rebuild statements from confirmed facts, follow a discrepancy through the audit history and compare synchronization outcomes under the same workload.                                                                                                    |
+
+## Decisions for the first scenario
+
+- A counterparty is a local record. Only an accepted link grants access to specific shared data. Employee roles and business relationships have separate scopes.
+- The example closes the return obligation at supplier acceptance. Confirm this point and any deposit rules before posting settlements.
+- Start durable event delivery when the first service needs to consume another service's changes. Write the event with the originating transaction and deduplicate by event ID on receipt.
+- For the [diploma evaluation](../verification.md), compare online-only capture, last-write-wins and explicit conflict review. Record duplicate effects, unresolved conflicts and lost operations. Keep the original observations available for review.

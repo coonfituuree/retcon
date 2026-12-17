@@ -1,6 +1,5 @@
 import type { ConfigService } from '@nestjs/config';
 import type { TypeOrmModuleOptions } from '@nestjs/typeorm';
-import type { ServiceName } from '../config';
 
 export function createTypeOrmOptions(config: ConfigService): TypeOrmModuleOptions {
   return {
@@ -17,7 +16,7 @@ export function createTypeOrmOptions(config: ConfigService): TypeOrmModuleOption
       idleTimeoutMillis: config.getOrThrow<number>('database.idleTimeoutMs'),
       statement_timeout: config.getOrThrow<number>('database.statementTimeoutMs'),
       lock_timeout: config.getOrThrow<number>('database.lockTimeoutMs'),
-      application_name: `retcon-${config.getOrThrow<ServiceName>('service')}`,
+      application_name: `retcon-${config.getOrThrow<'auth' | 'registry'>('service')}`,
     },
   };
 }

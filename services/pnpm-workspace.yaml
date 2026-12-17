@@ -1,6 +1,7 @@
 packages:
   - auth
   - bff
+  - registry
   - shared/*
 injectWorkspacePackages: true
 syncInjectedDepsAfterScripts:

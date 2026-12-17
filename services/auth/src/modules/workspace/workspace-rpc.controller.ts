@@ -3,11 +3,16 @@ import { status } from '@grpc/grpc-js';
 import { Controller, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GrpcMethod, RpcException } from '@nestjs/microservices';
-import { WorkspacePrincipal, workspaceGrpc } from '@retcon/contracts';
-import type { GetWorkspaceRequest, Workspace } from '@retcon/contracts';
-import { plainToInstance } from 'class-transformer';
-import { isUUID, validateSync } from 'class-validator';
-import jwt from 'jsonwebtoken';
+import { workspaceGrpc } from '@retcon/contracts';
+import type {
+  GetWorkspaceRequest,
+  PartnerOrganizations,
+  Workspace,
+  WorkspacePrincipal,
+} from '@retcon/contracts';
+import { verifyRpcActor } from '@retcon/platform';
+import { isUUID } from 'class-validator';
+import { OrganizationsService } from '../organizations/organizations.service';
 import { UsersService } from '../users/users.service';
 
 @Controller()
@@ -17,6 +22,7 @@ export class WorkspaceRpcController {
   constructor(
     private readonly config: ConfigService,
     private readonly users: UsersService,
+    private readonly organizations: OrganizationsService,
   ) {}
 
   @GrpcMethod(workspaceGrpc.service, workspaceGrpc.method)
@@ -51,25 +57,30 @@ export class WorkspaceRpcController {
     };
   }
 
-  private verifyCaller(metadata: Metadata): WorkspacePrincipal {
-    const values = metadata.get(workspaceGrpc.metadataKey);
-    const token = values[0];
-    if (values.length === 1 && typeof token === 'string' && token.length <= 2048) {
-      try {
-        const jwtPayload = jwt.verify(token, this.config.getOrThrow<Buffer>('workspaceRpc.key'), {
-          algorithms: ['HS256'],
-          issuer: workspaceGrpc.issuer,
-          audience: workspaceGrpc.audience,
-          maxAge: workspaceGrpc.contextTtlSeconds,
-        });
-        if (typeof jwtPayload !== 'string' && Number.isInteger(jwtPayload.exp)) {
-          const actor = plainToInstance(WorkspacePrincipal, jwtPayload);
-          if (!validateSync(actor).length) return actor;
-        }
-      } catch {
-        // Return the same status for malformed, expired and incorrectly signed context.
-      }
+  @GrpcMethod(workspaceGrpc.service, 'ResolvePartner')
+  async resolvePartner(
+    input: { sellerId: string },
+    metadata: Metadata,
+  ): Promise<PartnerOrganizations> {
+    const workspace = await this.getWorkspace({}, metadata);
+    if (workspace.user.role !== 'ADMIN') {
+      throw new RpcException({ code: status.PERMISSION_DENIED, message: 'Administrator required' });
     }
+    if (!isUUID(input.sellerId) || input.sellerId.toLowerCase() === workspace.organization.id) {
+      throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'Invalid seller' });
+    }
+    const seller = await this.organizations.findActiveById(input.sellerId);
+    if (!seller) throw new RpcException({ code: status.NOT_FOUND, message: 'Seller unavailable' });
+    return { supplierName: workspace.organization.name, sellerName: seller.name };
+  }
+
+  private verifyCaller(metadata: Metadata): WorkspacePrincipal {
+    const actor = verifyRpcActor(
+      metadata.get(workspaceGrpc.metadataKey),
+      this.config.getOrThrow<Buffer>('workspaceRpc.key'),
+      workspaceGrpc,
+    );
+    if (actor) return actor;
     throw new RpcException({
       code: status.UNAUTHENTICATED,
       message: 'Valid workspace context required',

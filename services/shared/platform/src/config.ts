@@ -40,6 +40,38 @@ class HttpEnvironment {
   @Type(() => Number) @IsInt() @Min(1) @Max(65535) port!: number;
 }
 
+class DatabaseEnvironment {
+  @Type(() => Number) @IsInt() @Min(1) @Max(100) DB_POOL_MAX = 10;
+  @Type(() => Number) @IsInt() @Min(1) @Max(10) DB_RETRY_ATTEMPTS = 3;
+  @Type(() => Number) @IsInt() @Min(100) @Max(60_000) DB_RETRY_DELAY_MS = 2000;
+  @Type(() => Number) @IsInt() @Min(100) @Max(300_000) DB_CONNECTION_TIMEOUT_MS = 5000;
+  @Type(() => Number) @IsInt() @Min(100) @Max(300_000) DB_IDLE_TIMEOUT_MS = 30_000;
+  @Type(() => Number) @IsInt() @Min(100) @Max(300_000) DB_STATEMENT_TIMEOUT_MS = 15_000;
+  @Type(() => Number) @IsInt() @Min(100) @Max(300_000) DB_LOCK_TIMEOUT_MS = 5000;
+
+  @IsUrl({ protocols: ['postgres', 'postgresql'], require_tld: false, require_protocol: true })
+  databaseUrl!: string;
+}
+
+export function databaseSettings(url: string | undefined) {
+  const env = plainToInstance(DatabaseEnvironment, { ...process.env, databaseUrl: url });
+  const errors = validateSync(env, { validationError: { target: false, value: false } });
+  if (errors.length)
+    throw new Error(
+      'Invalid database settings: ' + errors.map((error) => error.property).join(', '),
+    );
+  return {
+    url: env.databaseUrl,
+    poolMax: env.DB_POOL_MAX,
+    retryAttempts: env.DB_RETRY_ATTEMPTS,
+    retryDelayMs: env.DB_RETRY_DELAY_MS,
+    connectionTimeoutMs: env.DB_CONNECTION_TIMEOUT_MS,
+    idleTimeoutMs: env.DB_IDLE_TIMEOUT_MS,
+    statementTimeoutMs: env.DB_STATEMENT_TIMEOUT_MS,
+    lockTimeoutMs: env.DB_LOCK_TIMEOUT_MS,
+  };
+}
+
 class Environment extends HttpEnvironment {
   @IsIn(['true', 'false']) REGISTRATION_ENABLED = 'false';
   @IsString() @IsNotEmpty() JWT_ISSUER!: string;
@@ -50,14 +82,6 @@ class Environment extends HttpEnvironment {
   @Type(() => Number) @IsInt() @Min(1) @Max(90) REFRESH_TOKEN_TTL_DAYS = 30;
   @Type(() => Number) @IsInt() @Min(10) @Max(15) BCRYPT_SALT_ROUNDS = 12;
   @Type(() => Number) @IsInt() @Min(0) @Max(30) JWT_CLOCK_TOLERANCE_SECONDS = 5;
-
-  @Type(() => Number) @IsInt() @Min(1) @Max(100) DB_POOL_MAX = 10;
-  @Type(() => Number) @IsInt() @Min(1) @Max(10) DB_RETRY_ATTEMPTS = 3;
-  @Type(() => Number) @IsInt() @Min(100) @Max(60_000) DB_RETRY_DELAY_MS = 2000;
-  @Type(() => Number) @IsInt() @Min(100) @Max(300_000) DB_CONNECTION_TIMEOUT_MS = 5000;
-  @Type(() => Number) @IsInt() @Min(100) @Max(300_000) DB_IDLE_TIMEOUT_MS = 30_000;
-  @Type(() => Number) @IsInt() @Min(100) @Max(300_000) DB_STATEMENT_TIMEOUT_MS = 15_000;
-  @Type(() => Number) @IsInt() @Min(100) @Max(300_000) DB_LOCK_TIMEOUT_MS = 5000;
 
   @IsUrl({ protocols: ['redis', 'rediss'], require_tld: false, require_protocol: true })
   REDIS_URI!: string;
@@ -74,9 +98,6 @@ class Environment extends HttpEnvironment {
   @IsIn(['true', 'false']) SESSION_SECURE = 'true';
   @IsIn(['lax', 'strict', 'none']) SESSION_SAME_SITE: 'lax' | 'strict' | 'none' = 'lax';
   @IsString() @IsNotEmpty() SESSION_FOLDER = 'retcon:session:';
-
-  @IsUrl({ protocols: ['postgres', 'postgresql'], require_tld: false, require_protocol: true })
-  databaseUrl!: string;
 }
 
 function validateEnvironment(env: HttpEnvironment) {
@@ -116,7 +137,6 @@ export function createBffHttpConfiguration() {
 export function createConfiguration(service: 'auth') {
   const env = plainToInstance(Environment, {
     ...process.env,
-    databaseUrl: process.env.AUTH_DATABASE_URL,
     port: process.env.AUTH_PORT,
   });
   validateEnvironment(env);
@@ -146,16 +166,7 @@ export function createConfiguration(service: 'auth') {
   return {
     service,
     http: httpSettings(env),
-    database: {
-      url: env.databaseUrl,
-      poolMax: env.DB_POOL_MAX,
-      retryAttempts: env.DB_RETRY_ATTEMPTS,
-      retryDelayMs: env.DB_RETRY_DELAY_MS,
-      connectionTimeoutMs: env.DB_CONNECTION_TIMEOUT_MS,
-      idleTimeoutMs: env.DB_IDLE_TIMEOUT_MS,
-      statementTimeoutMs: env.DB_STATEMENT_TIMEOUT_MS,
-      lockTimeoutMs: env.DB_LOCK_TIMEOUT_MS,
-    },
+    database: databaseSettings(process.env.AUTH_DATABASE_URL),
     redis: {
       uri: env.REDIS_URI,
       connectTimeoutMs: env.REDIS_CONNECT_TIMEOUT_MS,

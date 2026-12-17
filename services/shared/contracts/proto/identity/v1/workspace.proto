@@ -3,7 +3,15 @@ syntax = "proto3";
 package retcon.identity.v1;
 
 service WorkspaceService {
+  rpc ResolvePartner (ResolvePartnerRequest) returns (PartnerOrganizations);
   rpc GetWorkspace (GetWorkspaceRequest) returns (Workspace);
+}
+
+message ResolvePartnerRequest { string seller_id = 1; }
+
+message PartnerOrganizations {
+  string supplier_name = 1;
+  string seller_name = 2;
 }
 
 message GetWorkspaceRequest {
