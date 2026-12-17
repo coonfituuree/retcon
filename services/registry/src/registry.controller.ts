@@ -5,12 +5,17 @@ import { ConfigService } from '@nestjs/config';
 import { GrpcMethod, RpcException } from '@nestjs/microservices';
 import { registryGrpc } from '@retcon/contracts';
 import type {
+  ChangePartnerLinkRequest,
+  GetPartnerLinkRequest,
+  InvitePartnerRequest,
+  ListPartnerLinksRequest,
   CreateEntryRequest,
   EntryKey,
   ListEntriesRequest,
   ReplaceEntryRequest,
 } from '@retcon/contracts';
 import { verifyRpcActor } from '@retcon/platform';
+import { PartnerLinksService } from './partner-links/partner-links.service';
 import { RegistryService } from './registry.service';
 
 @Controller()
@@ -18,6 +23,7 @@ export class RegistryController {
   constructor(
     private readonly config: ConfigService,
     private readonly registry: RegistryService,
+    private readonly links: PartnerLinksService,
   ) {}
 
   private actor(metadata: Metadata) {
@@ -29,6 +35,26 @@ export class RegistryController {
     if (!actor)
       throw new RpcException({ code: status.UNAUTHENTICATED, message: 'Invalid registry context' });
     return actor;
+  }
+
+  @GrpcMethod(registryGrpc.service, 'InvitePartner')
+  invitePartner(input: InvitePartnerRequest, metadata: Metadata) {
+    return this.links.invite(this.actor(metadata), input);
+  }
+
+  @GrpcMethod(registryGrpc.service, 'ChangePartnerLink')
+  changePartnerLink(input: ChangePartnerLinkRequest, metadata: Metadata) {
+    return this.links.change(this.actor(metadata), input);
+  }
+
+  @GrpcMethod(registryGrpc.service, 'ListPartnerLinks')
+  listPartnerLinks(input: ListPartnerLinksRequest, metadata: Metadata) {
+    return this.links.list(this.actor(metadata), input);
+  }
+
+  @GrpcMethod(registryGrpc.service, 'GetPartnerLink')
+  getPartnerLink(input: GetPartnerLinkRequest, metadata: Metadata) {
+    return this.links.get(this.actor(metadata), input);
   }
 
   @GrpcMethod(registryGrpc.service, 'Check')

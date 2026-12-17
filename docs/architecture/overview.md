@@ -8,10 +8,10 @@ Nginx exposes Auth and the BFF. Registry accepts private gRPC calls from the BFF
 flowchart LR
   Client["HTTP client"] --> Gateway["Nginx :8080"]
   Gateway -->|Account HTTP| Auth["Auth :3001 HTTP / :50051 gRPC"]
-  Gateway -->|Workspace and directory HTTP| BFF["BFF :3002"]
+  Gateway -->|Workspace, directories and partner links| BFF["BFF :3002"]
   BFF -->|HTTP session check| Auth
-  BFF -->|gRPC workspace read| Auth
-  BFF -->|gRPC directory operations| Registry["Registry :50052"]
+  BFF -->|gRPC workspace and partner lookup| Auth
+  BFF -->|gRPC directories and partner links| Registry["Registry :50052"]
   Registry --> RegistryDB[("Registry PostgreSQL")]
   Auth --> DB[("Auth PostgreSQL")]
   Auth --> Redis[("Redis session store")]
@@ -37,7 +37,9 @@ The Auth database stores organizations, users, sessions, refresh_tokens, auth_ch
 
 I register the organization and its ADMIN transactionally. If confirmation is required, the session starts after the user verifies the email and signs in. During refresh I lock the session row, reread the token, consume it and issue its replacement. Reuse of a consumed token revokes the family.
 
-Registry owns `registry_entries`. Only administrators can edit records. A site can refer to a counterparty within the same organization. Partner access is a separate step in the [backend plan](backend-roadmap.md).
+Registry owns `registry_entries`. Only administrators can edit records. A site can refer to a counterparty within the same organization. [Partner links](../prototype/api.md#partner-links) connect a supplier's local counterparty to a seller organization. Auth checks the inviting administrator and resolves both organization names. Registry keeps their names at invitation time, the decision history in `partner_links` and the permitted sites in `partner_link_sites`.
+
+Registry checks the signed caller against both parties and the current link state on each read. Only the selected sites are shared. Revoking a link stops subsequent reads even if the caller keeps the same session. Expired invitations disappear from queries immediately. A replacement invitation marks the old row expired in the same transaction.
 
 ## Decisions
 

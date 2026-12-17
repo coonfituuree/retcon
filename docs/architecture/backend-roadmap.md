@@ -4,6 +4,8 @@ The supplier sends goods to several shops on one trip. Each shop sees its own de
 
 Auth owns identity and sessions. The BFF authenticates each request and passes signed context to the service that owns the data. Web and mobile clients share the HTTP API. Each stage adds the necessary internal gRPC contracts, migrations, configuration and public endpoints.
 
+The HTTP API covers stages 1 and 2. See [directory operations](../prototype/api.md#registry) and [partner invitations](../prototype/api.md#partner-links). Inventory is next.
+
 ## Delivery order
 
 | Stage | Service and scope                                 | Observable outcome                                                                                                                                                                                                                                       |

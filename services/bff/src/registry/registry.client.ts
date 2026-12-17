@@ -16,6 +16,13 @@ import { ConfigService } from '@nestjs/config';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { registryGrpc } from '@retcon/contracts';
 import type {
+  ChangePartnerLinkRequest,
+  GetPartnerLinkRequest,
+  InvitePartnerRequest,
+  ListPartnerLinksRequest,
+  PartnerLink,
+  PartnerLinkPage,
+  PartnerLinkDetails,
   CreateEntryRequest,
   EntryKey,
   EntryPage,
@@ -39,24 +46,37 @@ interface RegistryRpc {
   getEntry: Unary<EntryKey, RegistryEntry>;
   createEntry: Unary<CreateEntryRequest, RegistryEntry>;
   replaceEntry: Unary<ReplaceEntryRequest, RegistryEntry>;
+  invitePartner: Unary<InvitePartnerRequest, PartnerLink>;
+  changePartnerLink: Unary<ChangePartnerLinkRequest, PartnerLink>;
+  listPartnerLinks: Unary<ListPartnerLinksRequest, PartnerLinkPage>;
+  getPartnerLink: Unary<GetPartnerLinkRequest, PartnerLinkDetails>;
   check: Unary<object, { ready: boolean }>;
 }
 
-function rpcError(error: unknown) {
+function rpcError(error: unknown, scope: 'directory' | 'partner') {
+  const partner = scope === 'partner';
   const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
   switch (code) {
     case status.INVALID_ARGUMENT:
       return new BadRequestException('Invalid fields for this registry');
     case status.PERMISSION_DENIED:
-      return new ForbiddenException('Administrator required');
+      return new ForbiddenException(
+        partner ? 'Partner action not permitted' : 'Administrator required',
+      );
     case status.NOT_FOUND:
-      return new NotFoundException('Registry entry not found');
+      return new NotFoundException(
+        partner ? 'Partner link or site unavailable' : 'Registry entry not found',
+      );
     case status.ALREADY_EXISTS:
-      return new ConflictException('Code already registered');
+      return new ConflictException(
+        partner ? 'Open partner link already exists' : 'Code already registered',
+      );
     case status.ABORTED:
-      return new ConflictException('Entry changed. Reload before editing.');
+      return new ConflictException(
+        partner ? 'Partner link has changed' : 'Entry changed. Reload before editing.',
+      );
     case status.FAILED_PRECONDITION:
-      return new ConflictException('Check the counterparty and its active sites');
+      return new ConflictException('Check the counterparty, active sites and open partner links');
     case status.DEADLINE_EXCEEDED:
       return new GatewayTimeoutException('Registry timed out');
     case status.UNAVAILABLE:
@@ -92,15 +112,36 @@ export class RegistryClient implements OnModuleInit {
     if (!result.ready) throw new ServiceUnavailableException('Registry unavailable');
   }
 
-  private async call<I, O>(method: Unary<I, O>, actor: WorkspacePrincipal, input: I): Promise<O> {
+  private async call<I, O>(
+    method: Unary<I, O>,
+    actor: WorkspacePrincipal,
+    input: I,
+    scope: 'directory' | 'partner' = 'directory',
+  ): Promise<O> {
     if (!this.key) throw new ServiceUnavailableException('Registry is not configured');
     const metadata = new Metadata();
     metadata.set(registryGrpc.metadataKey, signRpcActor(actor, this.key, registryGrpc));
     try {
       return await firstValueFrom(method(input, metadata, this.options()));
     } catch (error) {
-      throw rpcError(error);
+      throw rpcError(error, scope);
     }
+  }
+
+  invitePartner(actor: WorkspacePrincipal, input: InvitePartnerRequest) {
+    return this.call(this.rpc.invitePartner, actor, input, 'partner');
+  }
+
+  changePartnerLink(actor: WorkspacePrincipal, input: ChangePartnerLinkRequest) {
+    return this.call(this.rpc.changePartnerLink, actor, input, 'partner');
+  }
+
+  listPartnerLinks(actor: WorkspacePrincipal, input: ListPartnerLinksRequest) {
+    return this.call(this.rpc.listPartnerLinks, actor, input, 'partner');
+  }
+
+  getPartnerLink(actor: WorkspacePrincipal, input: GetPartnerLinkRequest) {
+    return this.call(this.rpc.getPartnerLink, actor, input, 'partner');
   }
 
   list(actor: WorkspacePrincipal, input: ListEntriesRequest) {

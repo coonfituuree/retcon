@@ -4,9 +4,15 @@ import { Controller, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GrpcMethod, RpcException } from '@nestjs/microservices';
 import { workspaceGrpc } from '@retcon/contracts';
-import type { GetWorkspaceRequest, Workspace, WorkspacePrincipal } from '@retcon/contracts';
+import type {
+  GetWorkspaceRequest,
+  PartnerOrganizations,
+  Workspace,
+  WorkspacePrincipal,
+} from '@retcon/contracts';
 import { verifyRpcActor } from '@retcon/platform';
 import { isUUID } from 'class-validator';
+import { OrganizationsService } from '../organizations/organizations.service';
 import { UsersService } from '../users/users.service';
 
 @Controller()
@@ -16,6 +22,7 @@ export class WorkspaceRpcController {
   constructor(
     private readonly config: ConfigService,
     private readonly users: UsersService,
+    private readonly organizations: OrganizationsService,
   ) {}
 
   @GrpcMethod(workspaceGrpc.service, workspaceGrpc.method)
@@ -48,6 +55,23 @@ export class WorkspaceRpcController {
       user: { id: user.id, role: user.role },
       organization: { id: user.organization.id, name: user.organization.name },
     };
+  }
+
+  @GrpcMethod(workspaceGrpc.service, 'ResolvePartner')
+  async resolvePartner(
+    input: { sellerId: string },
+    metadata: Metadata,
+  ): Promise<PartnerOrganizations> {
+    const workspace = await this.getWorkspace({}, metadata);
+    if (workspace.user.role !== 'ADMIN') {
+      throw new RpcException({ code: status.PERMISSION_DENIED, message: 'Administrator required' });
+    }
+    if (!isUUID(input.sellerId) || input.sellerId.toLowerCase() === workspace.organization.id) {
+      throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'Invalid seller' });
+    }
+    const seller = await this.organizations.findActiveById(input.sellerId);
+    if (!seller) throw new RpcException({ code: status.NOT_FOUND, message: 'Seller unavailable' });
+    return { supplierName: workspace.organization.name, sellerName: seller.name };
   }
 
   private verifyCaller(metadata: Metadata): WorkspacePrincipal {

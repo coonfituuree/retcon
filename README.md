@@ -47,6 +47,7 @@ The initial milestone covers identity, container accounting, offline capture, sy
 | Local backend environment      | Prepared: Auth, BFF, Registry, PostgreSQL, Redis and Nginx in Docker Compose, configuration examples and CI                               |
 | Workspace API                  | Implemented: BFF workspace read through Auth gRPC                                                                                         |
 | Registry                       | Organization directories for counterparties, sites, products and packaging. See the [backend plan](docs/architecture/backend-roadmap.md). |
+| Partner links                  | [Invitations and access to agreed sites](docs/prototype/api.md#partner-links) for suppliers and sellers.                                  |
 | Accounting and synchronization | Planned project capabilities; their services are not included in the current working tree                                                 |
 | Web client                     | [Next.js workspace](frontend/README.md) with sign-in, profile settings, sessions and staff access                                         |
 | Verification                   | Static checks and a repeatable gRPC test are available; business experiments remain planned                                               |
@@ -56,7 +57,7 @@ The initial milestone covers identity, container accounting, offline capture, sy
 
 ## Architecture and technologies
 
-Nginx routes account requests to Auth and workspace and directory requests to the BFF. The BFF validates the browser cookie or Bearer JWT through Auth and sends signed requests over private gRPC. Registry stores each organization's directories in a separate PostgreSQL database. Auth owns PostgreSQL identity data and Redis sessions. The [current architecture](docs/architecture/overview.md) shows this path.
+Nginx routes account requests to Auth and sends workspace, directory and partner requests to the BFF. The BFF validates the browser cookie or Bearer JWT through Auth and sends signed requests over private gRPC. Registry stores each organization's directories in a separate PostgreSQL database. Auth owns PostgreSQL identity data and Redis sessions. The [current architecture](docs/architecture/overview.md) shows this path.
 
 I use **NestJS, TypeScript, @nestjs/config, TypeORM, PostgreSQL, Redis, gRPC, Protocol Buffers, express-session, class-validator, class-transformer, bcrypt, jsonwebtoken, Pino, pnpm, Docker Compose and Nginx**. I selected **Next.js** for the client. I document alternatives and tradeoffs in the [technology comparison](docs/research/technology-comparison.md).
 
@@ -69,7 +70,7 @@ retcon/
   services/
     auth/               Identity HTTP API and workspace gRPC server
     bff/                Workspace and Registry HTTP API and gRPC clients
-    registry/           Organization directories and TypeORM migrations
+    registry/           Organization directories, partner links and migrations
     shared/contracts/   Identity types and Protobuf contracts
     shared/platform/    Configuration, security, HTTP and logging
     scripts/            Local setup and healthcheck

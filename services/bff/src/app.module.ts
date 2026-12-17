@@ -9,6 +9,7 @@ import { bffConfiguration } from './configuration';
 import { HealthController } from './health.controller';
 import { AUTH_GRPC_CLIENT, WorkspaceClient } from './workspace.client';
 import { REGISTRY_GRPC_CLIENT, RegistryClient } from './registry/registry.client';
+import { PartnerLinksController } from './partner-links/partner-links.controller';
 import { RegistryController } from './registry/registry.controller';
 import { WorkspaceController } from './workspace.controller';
 
@@ -49,7 +50,7 @@ import { WorkspaceController } from './workspace.controller';
       },
     ]),
   ],
-  controllers: [HealthController, WorkspaceController, RegistryController],
+  controllers: [HealthController, WorkspaceController, RegistryController, PartnerLinksController],
   providers: [AuthSessionClient, WorkspaceClient, RegistryClient],
 })
 export class AppModule {}

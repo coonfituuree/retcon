@@ -56,7 +56,7 @@ Use `POST` to create a record. Codes are unique per organization and directory, 
 ```powershell
 $shop = Invoke-RestMethod "$base/registry/counterparties" -Headers $headers -Method Post -ContentType 'application/json' -Body '{"code":"SHOP-A","name":"Shop A","partnerRole":"SELLER"}'
 $site = @{code='DOCK-A'; name='Shop A receiving'; address='12 Abay Avenue'; counterpartyId=$shop.id} | ConvertTo-Json
-Invoke-RestMethod "$base/registry/sites" -Headers $headers -Method Post -ContentType 'application/json' -Body $site
+$dock = Invoke-RestMethod "$base/registry/sites" -Headers $headers -Method Post -ContentType 'application/json' -Body $site
 Invoke-RestMethod "$base/registry/sites?search=DOCK&active=true&page=1&limit=20" -Headers $headers
 ```
 
@@ -77,6 +77,42 @@ For example, a replacement body for a container type at version 1 is
 ```
 
 A missing or foreign record returns 404. Duplicate codes, stale versions and incompatible site links return 409. After a timeout, read the record or search by code before repeating a write.
+
+## Partner links
+
+The seller shares its organization ID from `GET /workspace`. The supplier chooses a local `SELLER` or `BOTH` counterparty and 1–50 of its active sites. A directory record alone grants no access.
+
+Use two administrator sessions. In this example `$headers`, `$shop` and `$dock` come from the supplier example above. Set `$sellerHeaders` with the seller's own access token.
+
+```powershell
+$sellerHeaders = @{ Authorization = "Bearer $sellerAccessToken" }
+$seller = Invoke-RestMethod "$base/workspace" -Headers $sellerHeaders
+$body = @{
+  sellerId = $seller.organization.id
+  counterpartyId = $shop.id
+  siteIds = @($dock.id)
+} | ConvertTo-Json
+$link = Invoke-RestMethod "$base/partner-links" -Method Post -Headers $headers -ContentType 'application/json' -Body $body
+$url = "$base/partner-links/$($link.id)"
+Invoke-RestMethod "$base/partner-links?side=SELLER&state=PENDING" -Headers $sellerHeaders
+Invoke-RestMethod $url -Headers $sellerHeaders
+Invoke-RestMethod "$url/accept" -Method Post -Headers $sellerHeaders
+Invoke-RestMethod "$base/partner-links?side=SELLER" -Headers $sellerHeaders
+Invoke-RestMethod "$url/sites/$($dock.id)" -Headers $sellerHeaders
+```
+
+| Method and path                                 | Access and result                                                                                                                                                           |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /partner-links`                           | Supplier admin. Creates a seven-day invitation. Only one pending or active link per supplier and seller pair and per local counterparty.                                    |
+| `GET /partner-links`                            | Lists active links for the caller. Filter by the caller's `side` (`SELLER` or `SUPPLIER`). Use `page` and `limit` as for Registry. Only admins can request `state=PENDING`. |
+| `GET /partner-links/{id}`                       | Returns `link` and `sites`. Pending invitations show admins site names and IDs. Active links also show addresses to employees of both parties.                              |
+| `GET /partner-links/{id}/sites/{siteId}`        | Requires an active link and a selected site. Returns the same structure with one site.                                                                                      |
+| `POST /partner-links/{id}/accept` or `/decline` | Seller admin decides a pending invitation.                                                                                                                                  |
+| `POST /partner-links/{id}/revoke`               | Supplier admin cancels an invitation. Either admin can end an active link.                                                                                                  |
+
+`expiresAt` applies to the invitation only. Accepted links stay active until revoked. Select a supplier by using its link ID on each request. An unrelated organization, a closed link or an out-of-scope site returns 404. A conflicting decision or duplicate invitation returns 409. Site edits also return 409 while an invitation or active link covers the site. To change the agreed scope, revoke the link and issue a new invitation. Other Registry routes remain private to the caller's organization.
+
+To finish the example, either administrator can send `Invoke-RestMethod "$url/revoke" -Method Post -Headers $sellerHeaders`. A new read at `$url` then returns 404 with the same credentials.
 
 ## Email verification, recovery and 2FA
 

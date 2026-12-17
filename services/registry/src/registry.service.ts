@@ -18,6 +18,7 @@ import { isUUID, validateSync } from 'class-validator';
 import { DataSource, QueryFailedError } from 'typeorm';
 import type { Repository } from 'typeorm';
 import { RegistryRecord } from './database/registry-entry.entity';
+import { protectPartnerScope } from './partner-links/partner-scope';
 
 function invalid(): never {
   throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'Invalid registry fields' });
@@ -69,7 +70,9 @@ export class RegistryService {
   constructor(private readonly db: DataSource) {}
 
   async check() {
-    await this.db.query('SELECT 1 FROM registry_entries LIMIT 1');
+    await this.db.query(
+      'SELECT 1 FROM registry_entries, partner_links, partner_link_sites LIMIT 0',
+    );
     return { ready: true };
   }
 
@@ -163,6 +166,7 @@ export class RegistryService {
         entry.returnPolicy = fields.returnPolicy ?? null;
         entry.counterpartyId = fields.counterpartyId ?? null;
         entry.updatedBy = sub;
+        if ('id' in input) await protectPartnerScope(tx, entry);
         await this.checkLinks(entries, entry);
         return present(await entries.save(entry));
       });
