@@ -25,7 +25,7 @@ import { TwoFactorAuthService } from './two-factor-auth/two-factor-auth.service'
 export class AuthService {
   private readonly dummyHash: Promise<string>;
 
-  constructor(
+  public constructor(
     private readonly db: DataSource,
     private readonly config: ConfigService,
     private readonly users: UsersService,
@@ -40,7 +40,7 @@ export class AuthService {
     );
   }
 
-  async register(input: RegisterDto, meta: SessionMeta) {
+  public async register(input: RegisterDto, meta: SessionMeta) {
     if (!this.config.getOrThrow<boolean>('auth.registrationEnabled')) {
       throw new ForbiddenException('Registration disabled');
     }
@@ -68,7 +68,7 @@ export class AuthService {
     return result;
   }
 
-  async login(input: LoginDto, meta: SessionMeta) {
+  public async login(input: LoginDto, meta: SessionMeta) {
     const user = await this.users.findByEmailForAuth(input.email);
     const valid = await compare(input.password, user?.passwordHash ?? (await this.dummyHash));
     if (!user?.passwordHash || !user.active || !user.organization?.active || !valid) {
@@ -96,7 +96,7 @@ export class AuthService {
     return result;
   }
 
-  async changePassword(actor: Principal, input: ChangePasswordDto) {
+  public async changePassword(actor: Principal, input: ChangePasswordDto) {
     if (input.currentPassword === input.newPassword) {
       throw new BadRequestException('New password must differ from current password');
     }
@@ -117,7 +117,7 @@ export class AuthService {
     });
   }
 
-  async requestEmailChange(actor: Principal, email: string, currentPassword?: string) {
+  public async requestEmailChange(actor: Principal, email: string, currentPassword?: string) {
     const user = await this.verifyCurrentPassword(actor, currentPassword, true);
     await this.email.requestChange(user, email);
   }

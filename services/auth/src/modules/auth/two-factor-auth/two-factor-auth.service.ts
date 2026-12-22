@@ -10,23 +10,23 @@ import { SessionsService } from '../sessions.service';
 
 @Injectable()
 export class TwoFactorAuthService {
-  constructor(
+  public constructor(
     private readonly db: DataSource,
     private readonly users: UsersService,
     private readonly challenges: ChallengesService,
     private readonly sessions: SessionsService,
   ) {}
 
-  async requestLogin(user: User) {
+  public async requestLogin(user: User) {
     this.assertVerified(user);
     await this.challenges.send(user, 'MFA_LOGIN');
   }
 
-  verifyLogin(user: User, code: string, tx: EntityManager) {
+  public verifyLogin(user: User, code: string, tx: EntityManager) {
     return this.challenges.consumeCode(tx, user, 'MFA_LOGIN', code);
   }
 
-  async configure(actor: Principal, enabled: boolean, code?: string) {
+  public async configure(actor: Principal, enabled: boolean, code?: string) {
     const type = enabled ? 'MFA_ENABLE' : 'MFA_DISABLE';
     const result = await this.db.transaction(async (tx) => {
       const user = await this.users.findActiveForAuth(actor.sub, tx);

@@ -13,14 +13,14 @@ const tokenHash = (token: string) => createHash('sha256').update(token).digest('
 
 @Injectable()
 export class ChallengesService {
-  constructor(
+  public constructor(
     private readonly db: DataSource,
     private readonly config: ConfigService,
     private readonly users: UsersService,
     private readonly mail: MailService,
   ) {}
 
-  async send(user: User, type: AuthChallengeType, email = user.email) {
+  public async send(user: User, type: AuthChallengeType, email = user.email) {
     this.mail.requireConfigured();
     const otp = type.startsWith('MFA_');
     const token = otp
@@ -63,7 +63,7 @@ export class ChallengesService {
     }
   }
 
-  async sendPrivate(user: User, type: 'EMAIL_VERIFICATION' | 'PASSWORD_RESET') {
+  public async sendPrivate(user: User, type: 'EMAIL_VERIFICATION' | 'PASSWORD_RESET') {
     try {
       await this.send(user, type);
     } catch (error) {
@@ -71,7 +71,7 @@ export class ChallengesService {
     }
   }
 
-  async redeem(
+  public async redeem(
     type: 'EMAIL_VERIFICATION' | 'EMAIL_CHANGE' | 'PASSWORD_RESET',
     token: string,
     action: (user: User, challenge: AuthChallenge, tx: EntityManager) => Promise<void>,
@@ -95,7 +95,7 @@ export class ChallengesService {
     });
   }
 
-  async consumeCode(tx: EntityManager, user: User, type: AuthChallengeType, code: string) {
+  public async consumeCode(tx: EntityManager, user: User, type: AuthChallengeType, code: string) {
     const repo = tx.getRepository(AuthChallenge);
     const key = { userId: user.id, type };
     const entry = await repo.findOne({

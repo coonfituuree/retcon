@@ -23,39 +23,39 @@ import { UsersService } from './users.service';
 @ApiCookieAuth('retcon-session')
 @Controller('auth')
 export class UsersController {
-  constructor(private readonly users: UsersService) {}
+  public constructor(private readonly users: UsersService) {}
 
   @Get('me')
-  me(@Actor() actor: Principal) {
+  public me(@Actor() actor: Principal) {
     return this.users.me(actor);
   }
 
   @Patch('me')
-  updateProfile(@Actor() actor: Principal, @Body() body: UpdateProfileDto) {
+  public updateProfile(@Actor() actor: Principal, @Body() body: UpdateProfileDto) {
     return this.users.updateProfile(actor, body.displayName);
   }
 
   @Get('users')
   @Roles('ADMIN')
-  list(@Actor() actor: Principal, @Query() query: ListUsersQueryDto) {
+  public list(@Actor() actor: Principal, @Query() query: ListUsersQueryDto) {
     return this.users.listUsers(actor, query);
   }
 
   @Get('users/:id')
   @Roles('ADMIN')
-  getOne(@Actor() actor: Principal, @Param('id', ParseUUIDPipe) id: string) {
+  public getOne(@Actor() actor: Principal, @Param('id', ParseUUIDPipe) id: string) {
     return this.users.getUser(actor, id);
   }
 
   @Post('users')
   @Roles('ADMIN')
-  create(@Actor() actor: Principal, @Body() body: CreateUserDto) {
+  public create(@Actor() actor: Principal, @Body() body: CreateUserDto) {
     return this.users.createUser(actor, body);
   }
 
   @Patch('users/:id')
   @Roles('ADMIN')
-  update(
+  public update(
     @Actor() actor: Principal,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateUserDto,
@@ -65,7 +65,7 @@ export class UsersController {
 
   @Delete('users/:id')
   @Roles('ADMIN')
-  deactivate(@Actor() actor: Principal, @Param('id', ParseUUIDPipe) id: string) {
+  public deactivate(@Actor() actor: Principal, @Param('id', ParseUUIDPipe) id: string) {
     return this.users.deactivateUser(actor, id);
   }
 }

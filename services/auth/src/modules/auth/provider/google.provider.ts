@@ -19,7 +19,7 @@ export interface GoogleProfile {
 
 @Injectable()
 export class GoogleProvider {
-  constructor(private readonly config: ConfigService) {}
+  public constructor(private readonly config: ConfigService) {}
 
   private settings() {
     const google = this.config.getOrThrow<AuthFeatures>('authFeatures').google;
@@ -27,7 +27,7 @@ export class GoogleProvider {
     return google;
   }
 
-  getAuthorizationUrl(state: string, verifier: string) {
+  public getAuthorizationUrl(state: string, verifier: string) {
     const { clientId, redirectUri } = this.settings();
     const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
     url.search = new URLSearchParams({
@@ -42,7 +42,7 @@ export class GoogleProvider {
     return url.href;
   }
 
-  async findUserByCode(code: string, verifier: string): Promise<GoogleProfile> {
+  public async findUserByCode(code: string, verifier: string): Promise<GoogleProfile> {
     const { clientId, clientSecret, redirectUri } = this.settings();
     const tokens = await this.request('https://oauth2.googleapis.com/token', {
       method: 'POST',

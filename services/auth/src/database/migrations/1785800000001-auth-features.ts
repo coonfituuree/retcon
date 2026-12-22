@@ -1,7 +1,7 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class AuthFeatures1785800000001 implements MigrationInterface {
-  async up(db: QueryRunner) {
+  public async up(db: QueryRunner) {
     await db.query(`
       ALTER TABLE "users"
         ADD "display_name" varchar(160),
@@ -43,7 +43,7 @@ export class AuthFeatures1785800000001 implements MigrationInterface {
     );
   }
 
-  async down(db: QueryRunner) {
+  public async down(db: QueryRunner) {
     await db.query(`
       ALTER TABLE "users"
         ALTER COLUMN "password_hash" SET NOT NULL,

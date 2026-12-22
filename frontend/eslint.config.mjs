@@ -30,6 +30,15 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   ...layerRules,
+  {
+    files: ["**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/explicit-member-accessibility": [
+        "error",
+        { accessibility: "explicit", overrides: { properties: "off", parameterProperties: "off" } },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

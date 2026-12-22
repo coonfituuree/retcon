@@ -8,14 +8,14 @@ import { SessionsService } from '../sessions.service';
 
 @Injectable()
 export class PasswordRecoveryService {
-  constructor(
+  public constructor(
     private readonly users: UsersService,
     private readonly challenges: ChallengesService,
     private readonly mail: MailService,
     private readonly sessions: SessionsService,
   ) {}
 
-  async request(email: string) {
+  public async request(email: string) {
     this.mail.requireConfigured();
     const user = await this.users.findByEmailForAuth(email);
     if (user?.active && user.organization?.active && user.passwordHash) {
@@ -23,7 +23,7 @@ export class PasswordRecoveryService {
     }
   }
 
-  async reset(token: string, password: string) {
+  public async reset(token: string, password: string) {
     const passwordHash = await this.users.hashPassword(password);
     await this.challenges.redeem('PASSWORD_RESET', token, async (user, _challenge, tx) => {
       if (!user.passwordHash) throw new BadRequestException('Invalid or expired email token');

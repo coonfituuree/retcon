@@ -44,19 +44,19 @@ interface InventoryRpc {
 export class InventoryClient implements OnModuleInit {
   private rpc!: InventoryRpc;
   private readonly key: Buffer | null;
-  constructor(
+  public constructor(
     @Inject(INVENTORY) private readonly client: ClientGrpc,
     private readonly config: ConfigService,
   ) {
     this.key = config.get<Buffer>('inventoryRpc.key') ?? null;
   }
-  onModuleInit() {
+  public onModuleInit() {
     this.rpc = this.client.getService<InventoryRpc>(inventoryGrpc.service);
   }
   private options() {
     return { deadline: Date.now() + this.config.getOrThrow<number>('inventoryRpc.timeoutMs') };
   }
-  async readiness() {
+  public async readiness() {
     if (!this.key) return;
     const value = await firstValueFrom(this.rpc.check({}, new Metadata(), this.options()));
     if (!value.ready) throw new ServiceUnavailableException('Inventory unavailable');
@@ -93,19 +93,19 @@ export class InventoryClient implements OnModuleInit {
     }
   }
 
-  execute(actor: WorkspacePrincipal, input: InventoryCommand) {
+  public execute(actor: WorkspacePrincipal, input: InventoryCommand) {
     return this.call(this.rpc.execute, actor, input);
   }
-  get(actor: WorkspacePrincipal, input: ItemKey) {
+  public get(actor: WorkspacePrincipal, input: ItemKey) {
     return this.call(this.rpc.getItem, actor, input);
   }
-  items(actor: WorkspacePrincipal, input: InventoryQuery) {
+  public items(actor: WorkspacePrincipal, input: InventoryQuery) {
     return this.call(this.rpc.listItems, actor, input);
   }
-  movements(actor: WorkspacePrincipal, input: InventoryQuery) {
+  public movements(actor: WorkspacePrincipal, input: InventoryQuery) {
     return this.call(this.rpc.listMovements, actor, input);
   }
-  balances(actor: WorkspacePrincipal, input: InventoryQuery) {
+  public balances(actor: WorkspacePrincipal, input: InventoryQuery) {
     return this.call(this.rpc.balances, actor, input);
   }
 }

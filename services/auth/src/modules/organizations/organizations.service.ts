@@ -9,7 +9,7 @@ import { publicOrganization } from '../../shared/utils/organization-response';
 
 @Injectable()
 export class OrganizationsService {
-  constructor(
+  public constructor(
     @InjectRepository(Organization)
     private readonly organizationsRepo: Repository<Organization>,
   ) {}
@@ -18,7 +18,7 @@ export class OrganizationsService {
     return tx ? tx.getRepository(Organization) : this.organizationsRepo;
   }
 
-  async createOrganization(name: string, tx?: EntityManager): Promise<Organization> {
+  public async createOrganization(name: string, tx?: EntityManager): Promise<Organization> {
     return this.repo(tx).save({
       id: randomUUID(),
       name: name.trim(),
@@ -26,28 +26,28 @@ export class OrganizationsService {
     });
   }
 
-  async findById(id: string, tx?: EntityManager): Promise<Organization> {
+  private async findById(id: string, tx?: EntityManager): Promise<Organization> {
     const organization = await this.repo(tx).findOneBy({ id });
     if (!organization) throw new NotFoundException('Organization not found');
     return organization;
   }
 
-  async findActiveById(id: string, tx?: EntityManager): Promise<Organization | null> {
+  public async findActiveById(id: string, tx?: EntityManager): Promise<Organization | null> {
     return this.repo(tx).findOneBy({ id, active: true });
   }
 
-  async getCurrent(actor: Principal) {
+  public async getCurrent(actor: Principal) {
     const organization = await this.findById(actor.tenantId);
     if (!organization.active) throw new ForbiddenException('Organization is inactive');
     return publicOrganization(organization);
   }
 
-  async getById(actor: Principal, id: string) {
+  public async getById(actor: Principal, id: string) {
     if (id !== actor.tenantId) throw new ForbiddenException('Cross-tenant access denied');
     return this.getCurrent(actor);
   }
 
-  async updateCurrent(actor: Principal, input: UpdateOrganizationDto) {
+  public async updateCurrent(actor: Principal, input: UpdateOrganizationDto) {
     const organization = await this.findById(actor.tenantId);
     if (!organization.active) throw new ForbiddenException('Organization is inactive');
     if (input.name !== undefined) {

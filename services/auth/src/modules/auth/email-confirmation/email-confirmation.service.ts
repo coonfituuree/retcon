@@ -8,14 +8,14 @@ import { SessionsService } from '../sessions.service';
 
 @Injectable()
 export class EmailConfirmationService {
-  constructor(
+  public constructor(
     private readonly users: UsersService,
     private readonly challenges: ChallengesService,
     private readonly mail: MailService,
     private readonly sessions: SessionsService,
   ) {}
 
-  async request(email: string) {
+  public async request(email: string) {
     this.mail.requireConfigured();
     const user = await this.users.findByEmailForAuth(email);
     if (user?.active && user.organization?.active && !user.emailVerifiedAt) {
@@ -23,22 +23,22 @@ export class EmailConfirmationService {
     }
   }
 
-  sendVerification(user: User) {
+  public sendVerification(user: User) {
     return this.challenges.sendPrivate(user, 'EMAIL_VERIFICATION');
   }
 
-  async confirm(token: string) {
+  public async confirm(token: string) {
     await this.challenges.redeem('EMAIL_VERIFICATION', token, async (user, _challenge, tx) => {
       await tx.getRepository(User).update(user.id, { emailVerifiedAt: new Date() });
     });
   }
 
-  async requestChange(user: User, newEmail: string) {
+  public async requestChange(user: User, newEmail: string) {
     if (user.email === newEmail) throw new BadRequestException('Enter a different email address');
     await this.challenges.send(user, 'EMAIL_CHANGE', newEmail);
   }
 
-  async confirmChange(token: string) {
+  public async confirmChange(token: string) {
     await this.challenges.redeem('EMAIL_CHANGE', token, async (user, challenge, tx) => {
       await tx.getRepository(User).update(user.id, {
         email: challenge.email,

@@ -67,16 +67,16 @@ function present(row: RegistryRecord): RegistryEntry {
 
 @Injectable()
 export class RegistryService {
-  constructor(private readonly db: DataSource) {}
+  public constructor(private readonly db: DataSource) {}
 
-  async check() {
+  public async check() {
     await this.db.query(
       'SELECT 1 FROM registry_entries, partner_links, partner_link_sites LIMIT 0',
     );
     return { ready: true };
   }
 
-  async list(actor: WorkspacePrincipal, input: ListEntriesRequest): Promise<EntryPage> {
+  public async list(actor: WorkspacePrincipal, input: ListEntriesRequest): Promise<EntryPage> {
     const { kind, page, limit, active, search } = input;
     if (
       !registryKinds.includes(kind) ||
@@ -108,7 +108,7 @@ export class RegistryService {
     return { items: rows.map(present), total, page, limit };
   }
 
-  async get(actor: WorkspacePrincipal, input: EntryKey) {
+  public async get(actor: WorkspacePrincipal, input: EntryKey) {
     checkKey(input);
     const row = await this.db.getRepository(RegistryRecord).findOneBy({
       tenantId: actor.tenantId,
@@ -119,7 +119,7 @@ export class RegistryService {
     return present(row);
   }
 
-  async save(actor: WorkspacePrincipal, input: CreateEntryRequest | ReplaceEntryRequest) {
+  public async save(actor: WorkspacePrincipal, input: CreateEntryRequest | ReplaceEntryRequest) {
     if (actor.role !== 'ADMIN')
       throw new RpcException({ code: status.PERMISSION_DENIED, message: 'Administrator required' });
     const { kind } = input;

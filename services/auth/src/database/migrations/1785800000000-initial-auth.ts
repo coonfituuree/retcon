@@ -1,7 +1,7 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class InitialAuth1785800000000 implements MigrationInterface {
-  async up(db: QueryRunner) {
+  public async up(db: QueryRunner) {
     const tables = ['organizations', 'users', 'sessions', 'refresh_tokens'];
     let existing = 0;
     for (const table of tables) {
@@ -64,7 +64,7 @@ export class InitialAuth1785800000000 implements MigrationInterface {
     await db.query('CREATE INDEX "refresh_tokens_session_idx" ON "refresh_tokens" ("session_id")');
   }
 
-  down(): Promise<void> {
+  public down(): Promise<void> {
     return Promise.reject(
       new Error('The baseline may contain Identity data from a pre-migration installation'),
     );

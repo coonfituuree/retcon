@@ -27,7 +27,7 @@ export class MailService {
   private readonly frontendUrl: string;
   private readonly transport?: Transporter;
 
-  constructor(config: ConfigService) {
+  public constructor(config: ConfigService) {
     const features = config.getOrThrow<AuthFeatures>('authFeatures');
     this.smtp = features.smtp;
     this.frontendUrl = features.frontendUrl;
@@ -48,11 +48,11 @@ export class MailService {
     }
   }
 
-  requireConfigured() {
+  public requireConfigured() {
     if (!this.transport) throw new ServiceUnavailableException('Email delivery is not configured');
   }
 
-  async send(type: AuthChallengeType, to: string, token: string) {
+  public async send(type: AuthChallengeType, to: string, token: string) {
     if (!this.transport || !this.smtp) {
       throw new ServiceUnavailableException('Email delivery is not configured');
     }

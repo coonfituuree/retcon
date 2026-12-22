@@ -17,13 +17,13 @@ class ResetPasswordDto extends NewPasswordDto {
 @Public()
 @Controller('auth/password-recovery')
 export class PasswordRecoveryController {
-  constructor(private readonly passwords: PasswordRecoveryService) {}
+  public constructor(private readonly passwords: PasswordRecoveryService) {}
 
   @Post('reset')
   @HttpCode(202)
   @Recaptcha('password_reset')
   @Throttle({ default: { limit: 5 } })
-  request(@Body() body: EmailDto) {
+  public request(@Body() body: EmailDto) {
     return this.passwords.request(body.email);
   }
 
@@ -31,7 +31,7 @@ export class PasswordRecoveryController {
   @HttpCode(204)
   @Recaptcha('new_password')
   @Throttle({ default: { limit: 10 } })
-  reset(@Body() body: ResetPasswordDto) {
+  public reset(@Body() body: ResetPasswordDto) {
     return this.passwords.reset(body.token, body.password);
   }
 }

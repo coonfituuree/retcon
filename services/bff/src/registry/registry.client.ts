@@ -91,14 +91,14 @@ export class RegistryClient implements OnModuleInit {
   private rpc!: RegistryRpc;
   private readonly key: Buffer | null;
 
-  constructor(
+  public constructor(
     @Inject(REGISTRY_GRPC_CLIENT) private readonly client: ClientGrpc,
     private readonly config: ConfigService,
   ) {
     this.key = config.get<Buffer>('registryRpc.key') ?? null;
   }
 
-  onModuleInit() {
+  public onModuleInit() {
     this.rpc = this.client.getService<RegistryRpc>(registryGrpc.service);
   }
 
@@ -106,7 +106,7 @@ export class RegistryClient implements OnModuleInit {
     return { deadline: Date.now() + this.config.getOrThrow<number>('registryRpc.timeoutMs') };
   }
 
-  async readiness() {
+  public async readiness() {
     if (!this.key) return;
     const result = await firstValueFrom(this.rpc.check({}, new Metadata(), this.options()));
     if (!result.ready) throw new ServiceUnavailableException('Registry unavailable');
@@ -128,35 +128,35 @@ export class RegistryClient implements OnModuleInit {
     }
   }
 
-  invitePartner(actor: WorkspacePrincipal, input: InvitePartnerRequest) {
+  public invitePartner(actor: WorkspacePrincipal, input: InvitePartnerRequest) {
     return this.call(this.rpc.invitePartner, actor, input, 'partner');
   }
 
-  changePartnerLink(actor: WorkspacePrincipal, input: ChangePartnerLinkRequest) {
+  public changePartnerLink(actor: WorkspacePrincipal, input: ChangePartnerLinkRequest) {
     return this.call(this.rpc.changePartnerLink, actor, input, 'partner');
   }
 
-  listPartnerLinks(actor: WorkspacePrincipal, input: ListPartnerLinksRequest) {
+  public listPartnerLinks(actor: WorkspacePrincipal, input: ListPartnerLinksRequest) {
     return this.call(this.rpc.listPartnerLinks, actor, input, 'partner');
   }
 
-  getPartnerLink(actor: WorkspacePrincipal, input: GetPartnerLinkRequest) {
+  public getPartnerLink(actor: WorkspacePrincipal, input: GetPartnerLinkRequest) {
     return this.call(this.rpc.getPartnerLink, actor, input, 'partner');
   }
 
-  list(actor: WorkspacePrincipal, input: ListEntriesRequest) {
+  public list(actor: WorkspacePrincipal, input: ListEntriesRequest) {
     return this.call(this.rpc.listEntries, actor, input);
   }
 
-  get(actor: WorkspacePrincipal, input: EntryKey) {
+  public get(actor: WorkspacePrincipal, input: EntryKey) {
     return this.call(this.rpc.getEntry, actor, input);
   }
 
-  create(actor: WorkspacePrincipal, input: CreateEntryRequest) {
+  public create(actor: WorkspacePrincipal, input: CreateEntryRequest) {
     return this.call(this.rpc.createEntry, actor, input);
   }
 
-  replace(actor: WorkspacePrincipal, input: ReplaceEntryRequest) {
+  public replace(actor: WorkspacePrincipal, input: ReplaceEntryRequest) {
     return this.call(this.rpc.replaceEntry, actor, input);
   }
 }

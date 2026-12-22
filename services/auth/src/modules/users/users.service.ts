@@ -35,7 +35,7 @@ export interface CreateUserRecordInput {
 
 @Injectable()
 export class UsersService {
-  constructor(
+  public constructor(
     private readonly db: DataSource,
     @InjectRepository(User)
     private readonly usersRepo: Repository<User>,
@@ -60,14 +60,14 @@ export class UsersService {
       .getOne();
   }
 
-  async findActiveById(id: string, tx?: EntityManager): Promise<User | null> {
+  public async findActiveById(id: string, tx?: EntityManager): Promise<User | null> {
     return this.repo(tx).findOne({
       where: { id, active: true },
       relations: { organization: true },
     });
   }
 
-  async findActiveForAuth(id: string, tx?: EntityManager): Promise<User | null> {
+  public async findActiveForAuth(id: string, tx?: EntityManager): Promise<User | null> {
     const query = this.repo(tx)
       .createQueryBuilder('user')
       .addSelect('user.passwordHash')
@@ -79,7 +79,7 @@ export class UsersService {
     return organization ? user : null;
   }
 
-  async createUserRecord(input: CreateUserRecordInput, tx?: EntityManager): Promise<User> {
+  public async createUserRecord(input: CreateUserRecordInput, tx?: EntityManager): Promise<User> {
     const users = this.repo(tx);
     return users.save(
       users.create({
@@ -100,7 +100,7 @@ export class UsersService {
     );
   }
 
-  async updateProfile(actor: Principal, displayName: string) {
+  public async updateProfile(actor: Principal, displayName: string) {
     await this.usersRepo.update(
       { id: actor.sub, tenantId: actor.tenantId, active: true },
       { displayName },
@@ -108,7 +108,7 @@ export class UsersService {
     return this.me(actor);
   }
 
-  async me(actor: Principal) {
+  public async me(actor: Principal) {
     const user = await this.usersRepo.findOne({
       where: {
         id: actor.sub,
@@ -121,7 +121,7 @@ export class UsersService {
     return publicUser(user);
   }
 
-  async listUsers(actor: Principal, query: ListUsersQueryDto) {
+  public async listUsers(actor: Principal, query: ListUsersQueryDto) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const qb = this.usersRepo
@@ -153,13 +153,13 @@ export class UsersService {
     };
   }
 
-  async getUser(actor: Principal, id: string) {
+  public async getUser(actor: Principal, id: string) {
     const user = await this.usersRepo.findOneBy({ id, tenantId: actor.tenantId });
     if (!user) throw new NotFoundException('User does not exist');
     return publicUser(user);
   }
 
-  async createUser(actor: Principal, input: CreateUserDto) {
+  public async createUser(actor: Principal, input: CreateUserDto) {
     const organization = await this.organizationsService.findActiveById(actor.tenantId);
     if (!organization) throw new ForbiddenException('Organization is inactive');
 
@@ -173,7 +173,7 @@ export class UsersService {
     return publicUser(user);
   }
 
-  async updateUser(actor: Principal, id: string, input: UpdateUserDto) {
+  public async updateUser(actor: Principal, id: string, input: UpdateUserDto) {
     if (id === actor.sub && input.active === false) {
       throw new BadRequestException('Cannot deactivate your own account');
     }
@@ -229,7 +229,7 @@ export class UsersService {
     });
   }
 
-  async deactivateUser(actor: Principal, id: string) {
+  public async deactivateUser(actor: Principal, id: string) {
     return this.updateUser(actor, id, { active: false });
   }
 }

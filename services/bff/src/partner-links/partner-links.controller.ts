@@ -25,33 +25,33 @@ type HttpRequest = Request & { id: string };
 @ApiCookieAuth('retcon-session')
 @Controller('partner-links')
 export class PartnerLinksController {
-  constructor(
+  public constructor(
     private readonly sessions: AuthSessionClient,
     private readonly workspace: WorkspaceClient,
     private readonly registry: RegistryClient,
   ) {}
 
   @Post()
-  async invite(@Req() request: HttpRequest, @Body() input: InvitePartnerDto) {
+  public async invite(@Req() request: HttpRequest, @Body() input: InvitePartnerDto) {
     const actor = await this.sessions.authenticate(request);
     const organizations = await this.workspace.resolvePartner(actor, input.sellerId);
     return this.registry.invitePartner(actor, { ...input, ...organizations });
   }
 
   @Get()
-  async list(@Req() request: HttpRequest, @Query() query: ListPartnerLinksDto) {
+  public async list(@Req() request: HttpRequest, @Query() query: ListPartnerLinksDto) {
     const actor = await this.sessions.authenticate(request);
     return this.registry.listPartnerLinks(actor, query);
   }
 
   @Get(':id')
-  async get(@Req() request: HttpRequest, @Param('id', ParseUUIDPipe) id: string) {
+  public async get(@Req() request: HttpRequest, @Param('id', ParseUUIDPipe) id: string) {
     const actor = await this.sessions.authenticate(request);
     return this.registry.getPartnerLink(actor, { id });
   }
 
   @Get(':id/sites/:siteId')
-  async getSite(
+  public async getSite(
     @Req() request: HttpRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Param('siteId', ParseUUIDPipe) siteId: string,
@@ -62,7 +62,7 @@ export class PartnerLinksController {
 
   @Post(':id/:action')
   @HttpCode(200)
-  async decide(@Req() request: HttpRequest, @Param() input: LinkActionDto) {
+  public async decide(@Req() request: HttpRequest, @Param() input: LinkActionDto) {
     const actor = await this.sessions.authenticate(request);
     return this.registry.changePartnerLink(actor, input);
   }

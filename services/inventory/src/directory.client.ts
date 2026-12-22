@@ -27,11 +27,11 @@ interface Directory {
 @Injectable()
 export class DirectoryClient implements OnModuleInit {
   private rpc!: Directory;
-  constructor(
+  public constructor(
     @Inject(REGISTRY) private readonly client: ClientGrpc,
     private readonly config: ConfigService,
   ) {}
-  onModuleInit() {
+  public onModuleInit() {
     this.rpc = this.client.getService<Directory>(registryGrpc.service);
   }
 
@@ -55,7 +55,7 @@ export class DirectoryClient implements OnModuleInit {
     }
   }
 
-  async entry(actor: WorkspacePrincipal, kind: 'sites' | 'container-types', id: string) {
+  public async entry(actor: WorkspacePrincipal, kind: 'sites' | 'container-types', id: string) {
     const entry = await this.call(actor, this.rpc.getEntry, { kind, id });
     if (
       !entry.active ||
@@ -70,7 +70,7 @@ export class DirectoryClient implements OnModuleInit {
     return entry.fields;
   }
 
-  async scope(actor: WorkspacePrincipal, id: string, siteId?: string) {
+  public async scope(actor: WorkspacePrincipal, id: string, siteId?: string) {
     const result = await this.call(actor, this.rpc.getPartnerLink, { id, siteId });
     const { link, sites } = result;
     if (

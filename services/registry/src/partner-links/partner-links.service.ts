@@ -52,9 +52,12 @@ function present(link: PartnerLinkRecord, tenantId: string): PartnerLink {
 
 @Injectable()
 export class PartnerLinksService {
-  constructor(private readonly db: DataSource) {}
+  public constructor(private readonly db: DataSource) {}
 
-  async invite(actor: WorkspacePrincipal, input: InvitePartnerRequest): Promise<PartnerLink> {
+  public async invite(
+    actor: WorkspacePrincipal,
+    input: InvitePartnerRequest,
+  ): Promise<PartnerLink> {
     admin(actor);
     const { tenantId: supplierId } = actor;
     if (
@@ -145,7 +148,7 @@ export class PartnerLinksService {
     if (sites.length !== siteIds.length) fail(status.FAILED_PRECONDITION, 'Sites unavailable');
   }
 
-  async change(
+  public async change(
     actor: WorkspacePrincipal,
     { id, action }: ChangePartnerLinkRequest,
   ): Promise<PartnerLink> {
@@ -198,7 +201,10 @@ export class PartnerLinksService {
     });
   }
 
-  async list(actor: WorkspacePrincipal, input: ListPartnerLinksRequest): Promise<PartnerLinkPage> {
+  public async list(
+    actor: WorkspacePrincipal,
+    input: ListPartnerLinksRequest,
+  ): Promise<PartnerLinkPage> {
     const { page, limit, state, side } = input;
     if (
       !Number.isInteger(page) ||
@@ -231,7 +237,7 @@ export class PartnerLinksService {
     return { items: links.map((link) => present(link, tenantId)), total, page, limit };
   }
 
-  async get(
+  public async get(
     actor: WorkspacePrincipal,
     { id, siteId }: GetPartnerLinkRequest,
   ): Promise<PartnerLinkDetails> {
