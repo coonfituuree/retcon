@@ -3,7 +3,7 @@ import type { Metadata } from '@grpc/grpc-js';
 import { Controller } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GrpcMethod, RpcException } from '@nestjs/microservices';
-import { registryGrpc } from '@retcon/contracts';
+import { inventoryRegistryContext, registryGrpc } from '@retcon/contracts';
 import type {
   ChangePartnerLinkRequest,
   GetPartnerLinkRequest,
@@ -37,6 +37,19 @@ export class RegistryController {
     return actor;
   }
 
+  private readActor(metadata: Metadata) {
+    const values = metadata.get(inventoryRegistryContext.metadataKey);
+    if (!values.length) return this.actor(metadata);
+    const key = this.config.get<Buffer>('registryRpc.inventoryKey');
+    const actor = key && verifyRpcActor(values, key, inventoryRegistryContext);
+    if (!actor)
+      throw new RpcException({
+        code: status.UNAUTHENTICATED,
+        message: 'Invalid inventory context',
+      });
+    return actor;
+  }
+
   @GrpcMethod(registryGrpc.service, 'InvitePartner')
   invitePartner(input: InvitePartnerRequest, metadata: Metadata) {
     return this.links.invite(this.actor(metadata), input);
@@ -54,7 +67,7 @@ export class RegistryController {
 
   @GrpcMethod(registryGrpc.service, 'GetPartnerLink')
   getPartnerLink(input: GetPartnerLinkRequest, metadata: Metadata) {
-    return this.links.get(this.actor(metadata), input);
+    return this.links.get(this.readActor(metadata), input);
   }
 
   @GrpcMethod(registryGrpc.service, 'Check')
@@ -69,7 +82,7 @@ export class RegistryController {
 
   @GrpcMethod(registryGrpc.service, 'GetEntry')
   get(input: EntryKey, metadata: Metadata) {
-    return this.registry.get(this.actor(metadata), input);
+    return this.registry.get(this.readActor(metadata), input);
   }
 
   @GrpcMethod(registryGrpc.service, 'CreateEntry')

@@ -114,6 +114,52 @@ Invoke-RestMethod "$url/sites/$($dock.id)" -Headers $sellerHeaders
 
 To finish the example, either administrator can send `Invoke-RestMethod "$url/revoke" -Method Post -Headers $sellerHeaders`. A new read at `$url` then returns 404 with the same credentials.
 
+## Inventory
+
+Use an active link from the preceding example. The supplier needs an internal site (no `counterpartyId`) and a container type. Employees with `ADMIN` or `OPERATOR` may record movements. Auditors have read access.
+
+Send one command to `POST /inventory/movements`. Every command includes an `action` and a new UUID `operationId`. After registration include the `itemId` and the last observed `version`. The response contains the movement and its resulting `item`. A retry by the same user with the same fields returns the original result while access remains valid. Reusing a key with different fields, sending an old version or attempting an invalid transition returns 409.
+
+| Action                | Additional fields                   | Effect                                                                                                                                   |
+| --------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| REGISTER              | `typeId`, `siteId`, `quantity`      | Start at version 1 in an internal warehouse. Use 1 for a returnable and 1–1,000,000 for a non-returnable lot. Each lot moves as a whole. |
+| TRANSFER              | `siteId`                            | Move unreserved stock to another internal site.                                                                                          |
+| RESERVE / RELEASE     | `linkId`, `siteId` for reserve only | Hold serviceable stock for one linked destination or release it.                                                                         |
+| DISPATCH              | `linkId`, `siteId`                  | Send stock to the agreed site. A reservation must match.                                                                                 |
+| CANCEL_DISPATCH       | `siteId`, `reason`                  | Restore an unreceived shipment to an internal site.                                                                                      |
+| RECEIVE               | `linkId`                            | The seller accepts delivery. Only returnables create a debt.                                                                             |
+| HAND_OVER             | `linkId`                            | The seller hands a returnable back. The debt remains open in transit.                                                                    |
+| RECORD_PICKUP         | `reason`                            | Supplier admin records a physical pickup when the seller cannot submit it, including after revocation.                                   |
+| DISPUTE               | `reason`                            | Flag a return in transit without reducing the debt.                                                                                      |
+| ACCEPT_RETURN         | `siteId`                            | Supplier accepts the item into quarantine at an internal site and clears its debt and dispute.                                           |
+| INSPECT               | `condition`                         | Set an unreserved warehouse item's condition to `READY` or `DAMAGED`.                                                                    |
+| REPORT_LOSS / RECOVER | `reason`                            | Retain the last location and debt. Only admins may recover lost items.                                                                   |
+| WRITE_OFF             | `reason`                            | Supplier admin retires damaged warehouse stock. History remains available.                                                               |
+
+For a crate, use the supplier's internal site and returnable type IDs as `$warehouseId` and `$typeId`. Keep `$link` active during the exchange.
+
+```powershell
+function Send-InventoryMovement($authHeaders, $command) {
+  $command.operationId = [guid]::NewGuid().ToString()
+  Invoke-RestMethod "$base/inventory/movements" -Headers $authHeaders -Method Post -ContentType 'application/json' -Body ($command | ConvertTo-Json)
+}
+$crate = Send-InventoryMovement $headers @{action='REGISTER'; siteId=$warehouseId; typeId=$typeId; quantity=1}
+$id = $crate.item.id
+$sent = Send-InventoryMovement $headers @{action='DISPATCH'; itemId=$id; version=1; linkId=$link.id; siteId=$dock.id}
+$received = Send-InventoryMovement $sellerHeaders @{action='RECEIVE'; itemId=$id; version=2; linkId=$link.id}
+Invoke-RestMethod "$base/inventory/balances?linkId=$($link.id)" -Headers $sellerHeaders
+$pickup = Send-InventoryMovement $sellerHeaders @{action='HAND_OVER'; itemId=$id; version=3; linkId=$link.id}
+$return = Send-InventoryMovement $headers @{action='ACCEPT_RETURN'; itemId=$id; version=4; siteId=$warehouseId}
+Invoke-RestMethod "$base/inventory/movements?itemId=$id" -Headers $headers
+```
+
+For actual retries retain the command including its generated UUID. The example helper creates a new operation on each call.
+
+- `GET /inventory/items/{id}` returns the current state. Append `/qr` to download an SVG containing the item UUID. Scanning supplies the ID. Reading the record still requires authentication.
+- `GET /inventory/items`, `GET /inventory/movements` and `GET /inventory/balances` accept `itemId`, `typeId`, `siteId`, `linkId`, `page` and `limit`. History lists the newest event first.
+- Omit `linkId` for the caller's own stock. A seller supplies an active `linkId` for all partner reads, including QR labels. After supplier acceptance the item leaves the seller's current list and its shared history remains under the active link.
+- Balances separate location, holder, type, return policy, condition and lifecycle. For transit the site identifies the shop. Lost and written-off rows retain recorded quantities. Use `available` for dispatch and `outstanding` for returns. Disputed quantities are part of the outstanding balance.
+
 ## Email verification, recovery and 2FA
 
 With `AUTH_REQUIRE_EMAIL_VERIFICATION=true`, registration returns `verificationRequired: true` until the email is confirmed. The frontend reads the token from its email link fragment and sends `{ token }` to `POST /auth/email-confirmation`. The user then signs in. To request a new link, send `{ email }` to `POST /auth/email-confirmation/request`.

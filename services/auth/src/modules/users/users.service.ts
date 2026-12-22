@@ -47,11 +47,11 @@ export class UsersService {
     return tx ? tx.getRepository(User) : this.usersRepo;
   }
 
-  async hashPassword(password: string): Promise<string> {
+  public async hashPassword(password: string): Promise<string> {
     return hash(password, this.config.getOrThrow<number>('auth.bcryptSaltRounds'));
   }
 
-  async findByEmailForAuth(email: string, tx?: EntityManager): Promise<User | null> {
+  public async findByEmailForAuth(email: string, tx?: EntityManager): Promise<User | null> {
     return this.repo(tx)
       .createQueryBuilder('user')
       .addSelect('user.passwordHash')

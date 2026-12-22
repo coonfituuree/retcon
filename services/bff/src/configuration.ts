@@ -36,6 +36,12 @@ export function bffConfiguration() {
       key: process.env.REGISTRY_RPC_SECRET === undefined ? null : readRpcKey('REGISTRY_RPC_SECRET'),
       timeoutMs: readTimeout('BFF_GRPC_TIMEOUT_MS'),
     },
+    inventoryRpc: {
+      target: readGrpcAddress('BFF_INVENTORY_GRPC_TARGET'),
+      key:
+        process.env.INVENTORY_RPC_SECRET === undefined ? null : readRpcKey('INVENTORY_RPC_SECRET'),
+      timeoutMs: readTimeout('BFF_GRPC_TIMEOUT_MS'),
+    },
     workspaceRpc: {
       target: readGrpcAddress('BFF_AUTH_GRPC_TARGET'),
       timeoutMs: readTimeout('BFF_GRPC_TIMEOUT_MS'),

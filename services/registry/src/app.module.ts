@@ -26,7 +26,13 @@ import { RegistryService } from './registry.service';
         () => ({
           service: 'registry',
           database: databaseSettings(process.env.REGISTRY_DATABASE_URL),
-          registryRpc: { key: readRpcKey('REGISTRY_RPC_SECRET') },
+          registryRpc: {
+            key: readRpcKey('REGISTRY_RPC_SECRET'),
+            inventoryKey:
+              process.env.INVENTORY_REGISTRY_RPC_SECRET === undefined
+                ? null
+                : readRpcKey('INVENTORY_REGISTRY_RPC_SECRET'),
+          },
         }),
       ],
     }),

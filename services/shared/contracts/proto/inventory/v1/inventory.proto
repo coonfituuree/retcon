@@ -1,0 +1,91 @@
+syntax = "proto3";
+
+package retcon.inventory.v1;
+
+service InventoryService {
+  rpc Execute (Command) returns (Movement);
+  rpc GetItem (ItemKey) returns (Item);
+  rpc ListItems (Query) returns (Items);
+  rpc ListMovements (Query) returns (Movements);
+  rpc Balances (Query) returns (BalancesPage);
+  rpc Check (HealthRequest) returns (HealthReply);
+}
+
+message HealthRequest {}
+message HealthReply { bool ready = 1; }
+
+message Command {
+  string operation_id = 1;
+  string action = 2;
+  optional string item_id = 3;
+  optional uint32 version = 4;
+  optional string type_id = 5;
+  optional string site_id = 6;
+  optional string link_id = 7;
+  optional uint32 quantity = 8;
+  optional string condition = 9;
+  optional string reason = 10;
+}
+
+message ItemKey {
+  string item_id = 1;
+  optional string link_id = 2;
+}
+
+message Query {
+  uint32 page = 1;
+  uint32 limit = 2;
+  optional string link_id = 3;
+  optional string site_id = 4;
+  optional string type_id = 5;
+  optional string item_id = 6;
+}
+
+message Item {
+  string id = 1;
+  string owner_id = 2;
+  string type_id = 3;
+  string type_name = 4;
+  string return_policy = 5;
+  uint32 quantity = 6;
+  uint32 version = 7;
+  string holder = 8;
+  string site_id = 9;
+  optional string link_id = 10;
+  string condition = 11;
+  string lifecycle = 12;
+  optional string reserved_link_id = 13;
+  optional string reserved_site_id = 14;
+  bool disputed = 15;
+  uint32 outstanding = 16;
+}
+
+message Movement {
+  string operation_id = 1;
+  string action = 2;
+  string occurred_at = 3;
+  optional string actor_id = 4;
+  optional string reason = 5;
+  Item item = 6;
+  optional string previous_site_id = 7;
+  optional string previous_holder = 8;
+}
+
+message Balance {
+  string type_id = 1;
+  string return_policy = 2;
+  string site_id = 3;
+  optional string link_id = 4;
+  string holder = 5;
+  string lifecycle = 6;
+  string condition = 7;
+  double quantity = 8;
+  double available = 9;
+  double outstanding = 10;
+  double disputed = 11;
+  double reserved = 12;
+}
+
+message Items { repeated Item items = 1; uint32 total = 2; uint32 page = 3; uint32 limit = 4; }
+message Movements { repeated Movement items = 1; uint32 total = 2; uint32 page = 3; uint32 limit = 4; }
+message BalancesPage { repeated Balance items = 1; uint32 total = 2; uint32 page = 3; uint32 limit = 4; }

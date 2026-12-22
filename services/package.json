@@ -13,10 +13,10 @@
     "format": "prettier --write . ../README.md ../CONTRIBUTING.md \"../docs/**/*.md\" \"../.github/**/*.{yml,yaml,md}\"",
     "format:check": "prettier --check . ../README.md ../CONTRIBUTING.md \"../docs/**/*.md\" \"../.github/**/*.{yml,yaml,md}\"",
     "setup:local": "node scripts/setup-local.mjs",
-    "infra:up": "docker compose up -d auth-db registry-db redis",
+    "infra:up": "docker compose up -d auth-db registry-db inventory-db redis",
     "up": "docker compose up --build -d",
     "down": "docker compose down",
-    "dev": "pnpm build && concurrently -k \"pnpm --filter @retcon/auth watch\" \"pnpm --filter @retcon/bff watch\" \"pnpm --filter @retcon/registry watch\" \"node --watch --env-file=.env registry/dist/main.js\" \"node --watch --env-file=.env auth/dist/main.js\" \"node --watch --env-file=.env bff/dist/main.js\"",
+    "dev": "pnpm build && concurrently -k \"pnpm --filter @retcon/auth watch\" \"pnpm --filter @retcon/bff watch\" \"pnpm --filter @retcon/registry watch\" \"pnpm --filter @retcon/inventory watch\" \"node --watch --env-file=.env inventory/dist/main.js\" \"node --watch --env-file=.env registry/dist/main.js\" \"node --watch --env-file=.env auth/dist/main.js\" \"node --watch --env-file=.env bff/dist/main.js\"",
     "test:grpc": "node --test bff/test/workspace.test.mjs"
   },
   "devDependencies": {
