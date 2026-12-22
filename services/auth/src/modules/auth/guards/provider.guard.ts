@@ -6,9 +6,9 @@ import type { AuthFeatures } from '../../../config/auth-features.config';
 
 @Injectable()
 export class AuthProviderGuard implements CanActivate {
-  constructor(private readonly config: ConfigService) {}
+  public constructor(private readonly config: ConfigService) {}
 
-  canActivate(context: ExecutionContext) {
+  public canActivate(context: ExecutionContext) {
     const request = context.switchToHttp().getRequest<Request>();
     if (
       request.params.provider !== 'google' ||

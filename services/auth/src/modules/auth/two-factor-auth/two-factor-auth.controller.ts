@@ -26,12 +26,12 @@ class ConfigureTwoFactorDto {
 @ApiCookieAuth('retcon-session')
 @Controller('auth/two-factor')
 export class TwoFactorAuthController {
-  constructor(private readonly twoFactor: TwoFactorAuthService) {}
+  public constructor(private readonly twoFactor: TwoFactorAuthService) {}
 
   @Post()
   @HttpCode(200)
   @Throttle({ default: { limit: 10 } })
-  configure(@Actor() actor: Principal, @Body() body: ConfigureTwoFactorDto) {
+  public configure(@Actor() actor: Principal, @Body() body: ConfigureTwoFactorDto) {
     return this.twoFactor.configure(actor, body.enabled, body.code);
   }
 }

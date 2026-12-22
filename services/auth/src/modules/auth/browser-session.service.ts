@@ -7,17 +7,17 @@ import { SessionsService } from './sessions.service';
 
 @Injectable()
 export class BrowserSessionService {
-  constructor(
+  public constructor(
     private readonly config: ConfigService,
     private readonly sessions: SessionsService,
   ) {}
 
-  assertOrigin(request: Request) {
+  public assertOrigin(request: Request) {
     if (!trustedOrigin(request, this.config))
       throw new ForbiddenException('Untrusted request origin');
   }
 
-  async establish(request: Request, sessionId: string) {
+  public async establish(request: Request, sessionId: string) {
     try {
       await new Promise<void>((resolve, reject) =>
         request.session.regenerate((error: unknown) => (error ? reject(error) : resolve())),
@@ -31,7 +31,7 @@ export class BrowserSessionService {
     }
   }
 
-  async oauthBinding(request: Request) {
+  public async oauthBinding(request: Request) {
     if (!request.session.oauthBinding) {
       request.session.oauthBinding = randomBytes(24).toString('base64url');
       await this.save(request);
@@ -39,7 +39,7 @@ export class BrowserSessionService {
     return request.session.oauthBinding;
   }
 
-  async save(request: Request) {
+  public async save(request: Request) {
     await new Promise<void>((resolve, reject) =>
       request.session.save((error: unknown) => (error ? reject(error) : resolve())),
     ).catch(() => {
@@ -47,7 +47,7 @@ export class BrowserSessionService {
     });
   }
 
-  async clear(request: Request, response: Response) {
+  public async clear(request: Request, response: Response) {
     if (request.session) {
       await new Promise<void>((resolve, reject) =>
         request.session.destroy((error: unknown) => {

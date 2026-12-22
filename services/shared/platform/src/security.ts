@@ -24,18 +24,18 @@ export const Actor = createParamDecorator(
 );
 
 export abstract class PrincipalResolver {
-  abstract resolve(sessionId: string): Promise<Principal | null>;
+  public abstract resolve(sessionId: string): Promise<Principal | null>;
 }
 
 @Injectable()
 export class AccessGuard implements CanActivate {
-  constructor(
+  public constructor(
     private readonly reflector: Reflector,
     private readonly config: ConfigService,
     private readonly principals: PrincipalResolver,
   ) {}
 
-  async canActivate(context: ExecutionContext): Promise<boolean> {
+  public async canActivate(context: ExecutionContext): Promise<boolean> {
     const targets = [context.getHandler(), context.getClass()];
     if (this.reflector.getAllAndOverride<boolean>('retcon.public', targets)) return true;
 
@@ -85,9 +85,9 @@ export class AccessGuard implements CanActivate {
 
 @Injectable()
 export class RolesGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector) {}
+  public constructor(private readonly reflector: Reflector) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  public canActivate(context: ExecutionContext): boolean {
     const targets = [context.getHandler(), context.getClass()];
     const roles = this.reflector.getAllAndOverride<Role[]>('retcon.roles', targets);
     if (!roles) return true;

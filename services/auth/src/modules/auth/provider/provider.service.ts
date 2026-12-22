@@ -32,7 +32,7 @@ interface OAuthState {
 
 @Injectable()
 export class ProviderService {
-  constructor(
+  public constructor(
     private readonly config: ConfigService,
     private readonly db: DataSource,
     private readonly redis: RedisService,
@@ -45,7 +45,7 @@ export class ProviderService {
     private readonly twoFactor: TwoFactorAuthService,
   ) {}
 
-  async connect(request: Request, actor?: Principal) {
+  public async connect(request: Request, actor?: Principal) {
     const state = randomBytes(32).toString('base64url');
     const verifier = randomBytes(32).toString('base64url');
     const data: OAuthState = { verifier };
@@ -69,7 +69,7 @@ export class ProviderService {
     return { url: this.google.getAuthorizationUrl(state, verifier) };
   }
 
-  async callback(request: Request, meta: SessionMeta) {
+  public async callback(request: Request, meta: SessionMeta) {
     const { state, code, error } = request.query;
     const data = await this.consumeState(request.session.oauthBinding, state);
     if (error === 'access_denied') return this.redirect('cancelled');
@@ -112,7 +112,7 @@ export class ProviderService {
     return this.redirect('signedIn');
   }
 
-  async complete(request: Request, code: string, meta: SessionMeta) {
+  public async complete(request: Request, code: string, meta: SessionMeta) {
     this.browser.assertOrigin(request);
     const pending = request.session.oauthPending;
     if (!pending || pending.expiresAt <= Date.now()) {

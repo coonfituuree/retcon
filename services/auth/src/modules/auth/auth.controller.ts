@@ -29,7 +29,7 @@ import { SessionsService } from './sessions.service';
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(
+  public constructor(
     private readonly auth: AuthService,
     private readonly sessions: SessionsService,
     private readonly browser: BrowserSessionService,
@@ -39,7 +39,7 @@ export class AuthController {
   @Post('register')
   @Recaptcha('register')
   @Throttle({ default: { limit: 5 } })
-  async register(@Body() body: RegisterDto, @Req() request: Request) {
+  public async register(@Body() body: RegisterDto, @Req() request: Request) {
     if (request.get('origin') !== undefined) this.browser.assertOrigin(request);
     const result = await this.auth.register(body, requestSessionMeta(request));
     if ('sessionId' in result) await this.browser.establish(request, result.sessionId);
@@ -51,7 +51,7 @@ export class AuthController {
   @HttpCode(200)
   @Recaptcha('login')
   @Throttle({ default: { limit: 10 } })
-  async login(@Body() body: LoginDto, @Req() request: Request) {
+  public async login(@Body() body: LoginDto, @Req() request: Request) {
     if (request.get('origin') !== undefined) this.browser.assertOrigin(request);
     const result = await this.auth.login(body, requestSessionMeta(request));
     if ('sessionId' in result) await this.browser.establish(request, result.sessionId);
@@ -62,14 +62,14 @@ export class AuthController {
   @Post('refresh')
   @HttpCode(200)
   @Throttle({ default: { limit: 20 } })
-  refresh(@Body() body: RefreshDto) {
+  public refresh(@Body() body: RefreshDto) {
     return this.sessions.refresh(body.refreshToken);
   }
 
   @Public()
   @Post('logout')
   @HttpCode(204)
-  async logout(
+  public async logout(
     @Body() body: LogoutDto,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
@@ -91,7 +91,7 @@ export class AuthController {
   @ApiCookieAuth('retcon-session')
   @Post('logout-all')
   @HttpCode(204)
-  async logoutAll(
+  public async logoutAll(
     @Actor() actor: Principal,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
@@ -104,14 +104,14 @@ export class AuthController {
   @ApiCookieAuth('retcon-session')
   @Post('change-password')
   @HttpCode(204)
-  changePassword(@Actor() actor: Principal, @Body() body: ChangePasswordDto) {
+  public changePassword(@Actor() actor: Principal, @Body() body: ChangePasswordDto) {
     return this.auth.changePassword(actor, body);
   }
 
   @ApiBearerAuth()
   @ApiCookieAuth('retcon-session')
   @Get('sessions')
-  listSessions(@Actor() actor: Principal) {
+  public listSessions(@Actor() actor: Principal) {
     return this.sessions.listSessions(actor);
   }
 
@@ -119,7 +119,7 @@ export class AuthController {
   @ApiCookieAuth('retcon-session')
   @Delete('sessions/:id')
   @HttpCode(204)
-  async revokeSession(
+  public async revokeSession(
     @Actor() actor: Principal,
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: Request,

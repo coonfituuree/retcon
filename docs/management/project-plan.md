@@ -8,6 +8,8 @@ I manage actual work items in [YouTrack](https://coonfituuree.youtrack.cloud/), 
 
 I use RET-<number>: message for commits and RET-<number>-description for task branches. I add reciprocal links between issues and commits or PRs. [JetBrains VCS integration instructions](https://www.jetbrains.com/help/youtrack/cloud/github-integration.html).
 
+I route repository-wide fixes, refactors and shared tooling changes through the [`maintenance` branch](../../CONTRIBUTING.md#repository-wide-maintenance).
+
 ## Milestones
 
 | Stage                   | Deliverable                                        | Completion evidence                                  |

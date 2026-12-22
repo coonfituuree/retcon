@@ -1,7 +1,7 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class InitialRegistry1797379200000 implements MigrationInterface {
-  async up(runner: QueryRunner) {
+  public async up(runner: QueryRunner) {
     await runner.query(`
       CREATE TABLE registry_entries (
         id uuid PRIMARY KEY,
@@ -35,7 +35,7 @@ export class InitialRegistry1797379200000 implements MigrationInterface {
     );
   }
 
-  async down(runner: QueryRunner) {
+  public async down(runner: QueryRunner) {
     await runner.query('DROP TABLE registry_entries');
   }
 }

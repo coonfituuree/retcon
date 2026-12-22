@@ -11,7 +11,7 @@ import { InventoryQueries } from './inventory-queries.service';
 
 @Controller()
 export class InventoryController {
-  constructor(
+  public constructor(
     private readonly config: ConfigService,
     private readonly service: InventoryService,
     private readonly queries: InventoryQueries,
@@ -30,32 +30,32 @@ export class InventoryController {
     return actor;
   }
   @GrpcMethod(inventoryGrpc.service, 'Check')
-  check() {
+  public check() {
     return this.service.check();
   }
 
   @GrpcMethod(inventoryGrpc.service, 'Execute')
-  execute(command: InventoryCommand, metadata: Metadata) {
+  public execute(command: InventoryCommand, metadata: Metadata) {
     return this.service.execute(this.actor(metadata), command);
   }
 
   @GrpcMethod(inventoryGrpc.service, 'GetItem')
-  get(input: ItemKey, metadata: Metadata) {
+  public get(input: ItemKey, metadata: Metadata) {
     return this.queries.get(this.actor(metadata), input);
   }
 
   @GrpcMethod(inventoryGrpc.service, 'ListItems')
-  items(input: InventoryQuery, metadata: Metadata) {
+  public items(input: InventoryQuery, metadata: Metadata) {
     return this.queries.items(this.actor(metadata), input);
   }
 
   @GrpcMethod(inventoryGrpc.service, 'ListMovements')
-  movements(input: InventoryQuery, metadata: Metadata) {
+  public movements(input: InventoryQuery, metadata: Metadata) {
     return this.queries.movements(this.actor(metadata), input);
   }
 
   @GrpcMethod(inventoryGrpc.service, 'Balances')
-  balances(input: InventoryQuery, metadata: Metadata) {
+  public balances(input: InventoryQuery, metadata: Metadata) {
     return this.queries.balances(this.actor(metadata), input);
   }
 }

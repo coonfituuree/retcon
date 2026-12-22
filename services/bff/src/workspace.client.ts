@@ -44,23 +44,23 @@ export class WorkspaceClient implements OnModuleInit {
   private service!: WorkspaceGrpcClient;
   private channel!: Client;
 
-  constructor(
+  public constructor(
     @Inject(AUTH_GRPC_CLIENT) private readonly client: ClientGrpc,
     private readonly config: ConfigService,
   ) {}
 
-  onModuleInit() {
+  public onModuleInit() {
     this.service = this.client.getService<WorkspaceGrpcClient>(workspaceGrpc.service);
     this.channel = this.client.getClientByServiceName<Client>(workspaceGrpc.service);
   }
 
-  async getWorkspace(actor: WorkspacePrincipal, input: GetWorkspaceRequest) {
+  public async getWorkspace(actor: WorkspacePrincipal, input: GetWorkspaceRequest) {
     return this.call(actor, (metadata, options) =>
       this.service.getWorkspace(input, metadata, options),
     );
   }
 
-  resolvePartner(actor: WorkspacePrincipal, sellerId: string) {
+  public resolvePartner(actor: WorkspacePrincipal, sellerId: string) {
     return this.call(actor, (metadata, options) =>
       this.service.resolvePartner({ sellerId }, metadata, options),
     );
@@ -98,7 +98,7 @@ export class WorkspaceClient implements OnModuleInit {
     }
   }
 
-  async readiness() {
+  public async readiness() {
     await new Promise<void>((resolve, reject) => {
       this.channel.waitForReady(this.deadline(), (error) => {
         if (error) reject(new ServiceUnavailableException('Workspace service unavailable'));

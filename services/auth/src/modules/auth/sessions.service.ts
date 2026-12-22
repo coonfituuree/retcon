@@ -21,7 +21,7 @@ const tokenHash = (token: string) => createHash('sha256').update(token).digest('
 
 @Injectable()
 export class SessionsService extends PrincipalResolver {
-  constructor(
+  public constructor(
     private readonly db: DataSource,
     private readonly config: ConfigService,
     private readonly usersService: UsersService,
@@ -31,7 +31,12 @@ export class SessionsService extends PrincipalResolver {
     super();
   }
 
-  async createSession(tx: EntityManager, user: User, meta?: SessionMeta, browserOnly = false) {
+  public async createSession(
+    tx: EntityManager,
+    user: User,
+    meta?: SessionMeta,
+    browserOnly = false,
+  ) {
     if (user.emailConfirmationRequired && !user.emailVerifiedAt) {
       throw new UnauthorizedException('Email confirmation required');
     }
@@ -80,7 +85,7 @@ export class SessionsService extends PrincipalResolver {
     };
   }
 
-  async refresh(token: string) {
+  public async refresh(token: string) {
     const result = await this.db.transaction(async (tx) => {
       const tokens = tx.getRepository(RefreshToken);
       const knownToken = await tokens.findOneBy({ tokenHash: tokenHash(token) });
@@ -112,21 +117,21 @@ export class SessionsService extends PrincipalResolver {
     return result;
   }
 
-  async logout(token: string) {
+  public async logout(token: string) {
     const refreshToken = await this.refreshTokensRepo.findOneBy({ tokenHash: tokenHash(token) });
     if (!refreshToken) return null;
     await this.revoke(refreshToken.sessionId);
     return refreshToken.sessionId;
   }
 
-  async revoke(sessionId: string) {
+  public async revoke(sessionId: string) {
     await this.sessionsRepo.update(
       { id: sessionId, revokedAt: IsNull() },
       { revokedAt: new Date() },
     );
   }
 
-  async revokeUser(userId: string, tx: EntityManager, exceptSessionId?: string) {
+  public async revokeUser(userId: string, tx: EntityManager, exceptSessionId?: string) {
     await tx
       .getRepository(AuthSession)
       .update(
@@ -135,7 +140,7 @@ export class SessionsService extends PrincipalResolver {
       );
   }
 
-  override async resolve(sessionId: string, tx?: EntityManager): Promise<Principal | null> {
+  public override async resolve(sessionId: string, tx?: EntityManager): Promise<Principal | null> {
     const repository = tx?.getRepository(AuthSession) ?? this.sessionsRepo;
     const session = await repository.findOne({
       where: { id: sessionId, revokedAt: IsNull(), expiresAt: MoreThan(new Date()) },
@@ -152,14 +157,14 @@ export class SessionsService extends PrincipalResolver {
     return { sub: user.id, tenantId: user.tenantId, role: user.role, sid: sessionId };
   }
 
-  async logoutAll(actor: Principal) {
+  public async logoutAll(actor: Principal) {
     await this.sessionsRepo.update(
       { userId: actor.sub, revokedAt: IsNull() },
       { revokedAt: new Date() },
     );
   }
 
-  async listSessions(actor: Principal) {
+  public async listSessions(actor: Principal) {
     const sessions = await this.sessionsRepo.find({
       where: {
         userId: actor.sub,
@@ -179,7 +184,7 @@ export class SessionsService extends PrincipalResolver {
     }));
   }
 
-  async revokeSession(actor: Principal, sessionId: string) {
+  public async revokeSession(actor: Principal, sessionId: string) {
     const session = await this.sessionsRepo.findOneBy({ id: sessionId, userId: actor.sub });
     if (!session) throw new NotFoundException('Session not found');
     await this.revoke(session.id);

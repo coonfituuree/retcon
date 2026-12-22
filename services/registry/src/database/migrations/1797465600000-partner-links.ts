@@ -1,7 +1,7 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class PartnerLinks1797465600000 implements MigrationInterface {
-  async up(runner: QueryRunner) {
+  public async up(runner: QueryRunner) {
     await runner.query(`
       CREATE TABLE partner_links (
         id uuid PRIMARY KEY,
@@ -54,7 +54,7 @@ export class PartnerLinks1797465600000 implements MigrationInterface {
     );
   }
 
-  async down(runner: QueryRunner) {
+  public async down(runner: QueryRunner) {
     await runner.query('DROP TABLE partner_link_sites');
     await runner.query('DROP TABLE partner_links');
   }

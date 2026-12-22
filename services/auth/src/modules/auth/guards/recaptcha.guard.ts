@@ -17,12 +17,12 @@ const RECAPTCHA_ACTION = Symbol('recaptcha.action');
 
 @Injectable()
 export class RecaptchaGuard implements CanActivate {
-  constructor(
+  public constructor(
     private readonly config: ConfigService,
     private readonly reflector: Reflector,
   ) {}
 
-  async canActivate(context: ExecutionContext) {
+  public async canActivate(context: ExecutionContext) {
     const recaptcha = this.config.getOrThrow<AuthFeatures>('authFeatures').recaptcha;
     if (!recaptcha) return true;
 

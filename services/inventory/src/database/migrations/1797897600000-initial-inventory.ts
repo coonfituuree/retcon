@@ -1,7 +1,7 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class InitialInventory1797897600000 implements MigrationInterface {
-  async up(runner: QueryRunner) {
+  public async up(runner: QueryRunner) {
     await runner.query(`
     CREATE TABLE inventory_items (
       owner_id uuid NOT NULL,
@@ -55,7 +55,7 @@ export class InitialInventory1797897600000 implements MigrationInterface {
       'CREATE INDEX movement_history ON inventory_movements(owner_id,sequence DESC)',
     );
   }
-  async down(runner: QueryRunner) {
+  public async down(runner: QueryRunner) {
     await runner.query('DROP TABLE inventory_movements');
     await runner.query('DROP TABLE inventory_items');
   }

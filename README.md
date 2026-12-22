@@ -139,4 +139,4 @@ The gRPC check verifies the BFF route, organization isolation and deadlines. I d
 
 Compose is a development environment. Auth, Registry and Inventory apply TypeORM migrations on startup. Production requires TLS, backups and an operational recovery procedure. Revoking a session invalidates its cookie, access JWT and refresh family.
 
-I use YouTrack issue references in commits and branches and record actual review outcomes. Repository availability, documentation presence and a submission tag do not establish completed interviews, approved deliverables or passed experiments.
+I use YouTrack issue references in commits and task branches. Repository-wide fixes and refactors go through the [`maintenance` branch](CONTRIBUTING.md#repository-wide-maintenance). I record actual review outcomes. Repository availability, documentation presence and a submission tag do not establish completed interviews, approved deliverables or passed experiments.

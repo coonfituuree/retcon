@@ -10,21 +10,21 @@ import { OrganizationsService } from './organizations.service';
 @ApiCookieAuth('retcon-session')
 @Controller('auth/organizations')
 export class OrganizationsController {
-  constructor(private readonly organizations: OrganizationsService) {}
+  public constructor(private readonly organizations: OrganizationsService) {}
 
   @Get('current')
-  getCurrent(@Actor() actor: Principal) {
+  public getCurrent(@Actor() actor: Principal) {
     return this.organizations.getCurrent(actor);
   }
 
   @Patch('current')
   @Roles('ADMIN')
-  updateCurrent(@Actor() actor: Principal, @Body() body: UpdateOrganizationDto) {
+  public updateCurrent(@Actor() actor: Principal, @Body() body: UpdateOrganizationDto) {
     return this.organizations.updateCurrent(actor, body);
   }
 
   @Get(':id')
-  getById(@Actor() actor: Principal, @Param('id', ParseUUIDPipe) id: string) {
+  public getById(@Actor() actor: Principal, @Param('id', ParseUUIDPipe) id: string) {
     return this.organizations.getById(actor, id);
   }
 }

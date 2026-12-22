@@ -15,9 +15,9 @@ import type { Request } from 'express';
 
 @Injectable()
 export class AuthSessionClient {
-  constructor(private readonly config: ConfigService) {}
+  public constructor(private readonly config: ConfigService) {}
 
-  async authenticate(request: Request & { id: string }): Promise<WorkspacePrincipal> {
+  public async authenticate(request: Request & { id: string }): Promise<WorkspacePrincipal> {
     const sessionName = this.config.getOrThrow<string>('session.name');
     const authorization = request.get('authorization');
     const cookie = request
@@ -70,7 +70,7 @@ export class AuthSessionClient {
     return principal;
   }
 
-  async readiness() {
+  public async readiness() {
     const response = await this.get('/api/v1/health/ready');
     await response.body?.cancel().catch(() => undefined);
     if (!response.ok) throw new ServiceUnavailableException('Auth is not ready');

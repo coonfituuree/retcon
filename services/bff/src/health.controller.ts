@@ -8,7 +8,7 @@ import { WorkspaceClient } from './workspace.client';
 @SkipThrottle()
 @Controller('health')
 export class HealthController {
-  constructor(
+  public constructor(
     private readonly sessions: AuthSessionClient,
     private readonly workspace: WorkspaceClient,
     private readonly registry: RegistryClient,
@@ -16,12 +16,12 @@ export class HealthController {
   ) {}
 
   @Get('live')
-  live() {
+  public live() {
     return { status: 'ok' };
   }
 
   @Get('ready')
-  async ready() {
+  public async ready() {
     try {
       await Promise.all([
         this.sessions.readiness(),

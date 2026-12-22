@@ -33,7 +33,7 @@ import { RedisService } from './redis/redis.service';
 @Catch()
 export class HttpErrorFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpErrorFilter.name);
-  catch(error: unknown, host: ArgumentsHost) {
+  public catch(error: unknown, host: ArgumentsHost) {
     const request = host.switchToHttp().getRequest<Request & { id: string }>();
     const response = host.switchToHttp().getResponse<Response>();
     const failure: unknown = error instanceof QueryFailedError ? error.driverError : error;
@@ -71,12 +71,12 @@ export class HttpErrorFilter implements ExceptionFilter {
 
 @Injectable()
 export class HealthService {
-  constructor(
+  public constructor(
     private readonly db: DataSource,
     private readonly config: ConfigService,
     private readonly redis: RedisService,
   ) {}
-  async readiness() {
+  public async readiness() {
     try {
       await Promise.all([this.db.query('SELECT 1'), this.redis.ping()]);
       const service = this.config.getOrThrow<ServiceName>('service');
@@ -91,11 +91,11 @@ export class HealthService {
 @SkipThrottle()
 @Controller('health')
 export class HealthController {
-  constructor(private readonly health: HealthService) {}
-  @Get('live') live() {
+  public constructor(private readonly health: HealthService) {}
+  @Get('live') public live() {
     return { status: 'ok' };
   }
-  @Get('ready') ready() {
+  @Get('ready') public ready() {
     return this.health.readiness();
   }
 }

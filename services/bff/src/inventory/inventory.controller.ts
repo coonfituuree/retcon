@@ -25,29 +25,29 @@ type HttpRequest = Request & { id: string };
 @ApiCookieAuth('retcon-session')
 @Controller('inventory')
 export class InventoryController {
-  constructor(
+  public constructor(
     private readonly sessions: AuthSessionClient,
     private readonly inventory: InventoryClient,
   ) {}
 
   @Post('movements')
-  async execute(@Req() request: HttpRequest, @Body() input: MovementDto) {
+  public async execute(@Req() request: HttpRequest, @Body() input: MovementDto) {
     return this.inventory.execute(await this.sessions.authenticate(request), input);
   }
   @Get('movements')
-  async history(@Req() request: HttpRequest, @Query() q: InventoryQueryDto) {
+  public async history(@Req() request: HttpRequest, @Query() q: InventoryQueryDto) {
     return this.inventory.movements(await this.sessions.authenticate(request), q);
   }
   @Get('balances')
-  async balances(@Req() request: HttpRequest, @Query() q: InventoryQueryDto) {
+  public async balances(@Req() request: HttpRequest, @Query() q: InventoryQueryDto) {
     return this.inventory.balances(await this.sessions.authenticate(request), q);
   }
   @Get('items')
-  async items(@Req() request: HttpRequest, @Query() q: InventoryQueryDto) {
+  public async items(@Req() request: HttpRequest, @Query() q: InventoryQueryDto) {
     return this.inventory.items(await this.sessions.authenticate(request), q);
   }
   @Get('items/:id')
-  async get(
+  public async get(
     @Req() request: HttpRequest,
     @Param('id', ParseUUIDPipe) itemId: string,
     @Query() q: ItemScopeDto,
@@ -59,7 +59,7 @@ export class InventoryController {
   }
   @Get('items/:id/qr')
   @Header('Content-Type', 'image/svg+xml')
-  async qr(
+  public async qr(
     @Req() request: HttpRequest,
     @Param('id', ParseUUIDPipe) itemId: string,
     @Query() q: ItemScopeDto,

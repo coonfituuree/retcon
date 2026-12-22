@@ -21,7 +21,7 @@ class ChangeEmailDto extends EmailDto {
 @ApiTags('email-confirmation')
 @Controller('auth/email-confirmation')
 export class EmailConfirmationController {
-  constructor(
+  public constructor(
     private readonly email: EmailConfirmationService,
     private readonly auth: AuthService,
   ) {}
@@ -30,7 +30,7 @@ export class EmailConfirmationController {
   @Post()
   @HttpCode(204)
   @Throttle({ default: { limit: 10 } })
-  confirm(@Body() body: EmailTokenDto) {
+  public confirm(@Body() body: EmailTokenDto) {
     return this.email.confirm(body.token);
   }
 
@@ -39,7 +39,7 @@ export class EmailConfirmationController {
   @HttpCode(202)
   @Recaptcha('email_confirmation')
   @Throttle({ default: { limit: 5 } })
-  request(@Body() body: EmailDto) {
+  public request(@Body() body: EmailDto) {
     return this.email.request(body.email);
   }
 
@@ -48,7 +48,7 @@ export class EmailConfirmationController {
   @Post('change')
   @HttpCode(202)
   @Throttle({ default: { limit: 5 } })
-  requestChange(@Actor() actor: Principal, @Body() body: ChangeEmailDto) {
+  public requestChange(@Actor() actor: Principal, @Body() body: ChangeEmailDto) {
     return this.auth.requestEmailChange(actor, body.email, body.currentPassword);
   }
 
@@ -56,7 +56,7 @@ export class EmailConfirmationController {
   @Post('change/confirm')
   @HttpCode(204)
   @Throttle({ default: { limit: 10 } })
-  confirmChange(@Body() body: EmailTokenDto) {
+  public confirmChange(@Body() body: EmailTokenDto) {
     return this.email.confirmChange(body.token);
   }
 }

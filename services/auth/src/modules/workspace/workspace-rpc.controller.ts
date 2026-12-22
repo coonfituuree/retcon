@@ -19,14 +19,14 @@ import { UsersService } from '../users/users.service';
 export class WorkspaceRpcController {
   private readonly logger = new Logger(WorkspaceRpcController.name);
 
-  constructor(
+  public constructor(
     private readonly config: ConfigService,
     private readonly users: UsersService,
     private readonly organizations: OrganizationsService,
   ) {}
 
   @GrpcMethod(workspaceGrpc.service, workspaceGrpc.method)
-  async getWorkspace(input: GetWorkspaceRequest, metadata: Metadata): Promise<Workspace> {
+  public async getWorkspace(input: GetWorkspaceRequest, metadata: Metadata): Promise<Workspace> {
     const actor = this.verifyCaller(metadata);
     this.logger.debug({ message: 'Workspace read', requestId: actor.requestId });
     const requestedOrganization = input.organizationId;
@@ -58,7 +58,7 @@ export class WorkspaceRpcController {
   }
 
   @GrpcMethod(workspaceGrpc.service, 'ResolvePartner')
-  async resolvePartner(
+  public async resolvePartner(
     input: { sellerId: string },
     metadata: Metadata,
   ): Promise<PartnerOrganizations> {

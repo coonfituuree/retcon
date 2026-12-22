@@ -17,13 +17,16 @@ class WorkspaceQuery {
 @ApiCookieAuth('retcon-session')
 @Controller('workspace')
 export class WorkspaceController {
-  constructor(
+  public constructor(
     private readonly sessions: AuthSessionClient,
     private readonly workspace: WorkspaceClient,
   ) {}
 
   @Get()
-  async getWorkspace(@Req() request: Request & { id: string }, @Query() query: WorkspaceQuery) {
+  public async getWorkspace(
+    @Req() request: Request & { id: string },
+    @Query() query: WorkspaceQuery,
+  ) {
     const actor = await this.sessions.authenticate(request);
     return this.workspace.getWorkspace(actor, query);
   }

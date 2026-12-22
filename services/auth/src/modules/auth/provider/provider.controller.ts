@@ -12,13 +12,13 @@ import { ProviderService } from './provider.service';
 @ApiTags('oauth')
 @Controller('auth/oauth')
 export class ProviderController {
-  constructor(private readonly providers: ProviderService) {}
+  public constructor(private readonly providers: ProviderService) {}
 
   @Public()
   @UseGuards(AuthProviderGuard)
   @Get('connect/:provider')
   @Throttle({ default: { limit: 10 } })
-  connect(@Req() request: Request) {
+  public connect(@Req() request: Request) {
     return this.providers.connect(request);
   }
 
@@ -26,7 +26,7 @@ export class ProviderController {
   @Post('link/:provider')
   @Throttle({ default: { limit: 5 } })
   @HttpCode(200)
-  link(@Req() request: Request, @Actor() actor: Principal) {
+  public link(@Req() request: Request, @Actor() actor: Principal) {
     return this.providers.connect(request, actor);
   }
 
@@ -34,7 +34,7 @@ export class ProviderController {
   @UseGuards(AuthProviderGuard)
   @Get('callback/:provider')
   @Throttle({ default: { limit: 20 } })
-  async callback(@Req() request: Request, @Res() response: Response) {
+  public async callback(@Req() request: Request, @Res() response: Response) {
     response.redirect(await this.providers.callback(request, requestSessionMeta(request)));
   }
 
@@ -43,7 +43,7 @@ export class ProviderController {
   @Post('complete/:provider')
   @Throttle({ default: { limit: 10 } })
   @HttpCode(200)
-  complete(@Req() request: Request, @Body() body: TwoFactorCodeDto) {
+  public complete(@Req() request: Request, @Body() body: TwoFactorCodeDto) {
     return this.providers.complete(request, body.code, requestSessionMeta(request));
   }
 }

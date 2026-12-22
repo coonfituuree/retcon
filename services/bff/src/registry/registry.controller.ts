@@ -21,13 +21,13 @@ function entryView({ fields, ...entry }: RegistryEntry) {
 @ApiCookieAuth('retcon-session')
 @Controller('registry/:kind')
 export class RegistryController {
-  constructor(
+  public constructor(
     private readonly sessions: AuthSessionClient,
     private readonly registry: RegistryClient,
   ) {}
 
   @Get()
-  async list(
+  public async list(
     @Req() request: HttpRequest,
     @Param() params: RegistryKindDto,
     @Query() query: ListEntriesDto,
@@ -38,12 +38,12 @@ export class RegistryController {
   }
 
   @Get(':id')
-  async get(@Req() request: HttpRequest, @Param() key: EntryKeyDto) {
+  public async get(@Req() request: HttpRequest, @Param() key: EntryKeyDto) {
     return entryView(await this.registry.get(await this.sessions.authenticate(request), key));
   }
 
   @Post()
-  async create(
+  public async create(
     @Req() request: HttpRequest,
     @Param() params: RegistryKindDto,
     @Body() fields: CreateEntryDto,
@@ -53,7 +53,7 @@ export class RegistryController {
   }
 
   @Put(':id')
-  async replace(
+  public async replace(
     @Req() request: HttpRequest,
     @Param() key: EntryKeyDto,
     @Body() input: ReplaceEntryDto,

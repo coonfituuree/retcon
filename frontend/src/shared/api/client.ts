@@ -35,7 +35,7 @@ const statusErrors: Record<number, string> = {
 export class ApiError extends Error {
   readonly sessionExpired: boolean;
 
-  constructor(
+  public constructor(
     readonly status: number,
     detail: string,
   ) {

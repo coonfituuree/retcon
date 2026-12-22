@@ -20,7 +20,7 @@ import { RegistryService } from './registry.service';
 
 @Controller()
 export class RegistryController {
-  constructor(
+  public constructor(
     private readonly config: ConfigService,
     private readonly registry: RegistryService,
     private readonly links: PartnerLinksService,
@@ -51,47 +51,47 @@ export class RegistryController {
   }
 
   @GrpcMethod(registryGrpc.service, 'InvitePartner')
-  invitePartner(input: InvitePartnerRequest, metadata: Metadata) {
+  public invitePartner(input: InvitePartnerRequest, metadata: Metadata) {
     return this.links.invite(this.actor(metadata), input);
   }
 
   @GrpcMethod(registryGrpc.service, 'ChangePartnerLink')
-  changePartnerLink(input: ChangePartnerLinkRequest, metadata: Metadata) {
+  public changePartnerLink(input: ChangePartnerLinkRequest, metadata: Metadata) {
     return this.links.change(this.actor(metadata), input);
   }
 
   @GrpcMethod(registryGrpc.service, 'ListPartnerLinks')
-  listPartnerLinks(input: ListPartnerLinksRequest, metadata: Metadata) {
+  public listPartnerLinks(input: ListPartnerLinksRequest, metadata: Metadata) {
     return this.links.list(this.actor(metadata), input);
   }
 
   @GrpcMethod(registryGrpc.service, 'GetPartnerLink')
-  getPartnerLink(input: GetPartnerLinkRequest, metadata: Metadata) {
+  public getPartnerLink(input: GetPartnerLinkRequest, metadata: Metadata) {
     return this.links.get(this.readActor(metadata), input);
   }
 
   @GrpcMethod(registryGrpc.service, 'Check')
-  check() {
+  public check() {
     return this.registry.check();
   }
 
   @GrpcMethod(registryGrpc.service, 'ListEntries')
-  list(input: ListEntriesRequest, metadata: Metadata) {
+  public list(input: ListEntriesRequest, metadata: Metadata) {
     return this.registry.list(this.actor(metadata), input);
   }
 
   @GrpcMethod(registryGrpc.service, 'GetEntry')
-  get(input: EntryKey, metadata: Metadata) {
+  public get(input: EntryKey, metadata: Metadata) {
     return this.registry.get(this.readActor(metadata), input);
   }
 
   @GrpcMethod(registryGrpc.service, 'CreateEntry')
-  create(input: CreateEntryRequest, metadata: Metadata) {
+  public create(input: CreateEntryRequest, metadata: Metadata) {
     return this.registry.save(this.actor(metadata), input);
   }
 
   @GrpcMethod(registryGrpc.service, 'ReplaceEntry')
-  replace(input: ReplaceEntryRequest, metadata: Metadata) {
+  public replace(input: ReplaceEntryRequest, metadata: Metadata) {
     if (!input.id)
       throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'Entry ID required' });
     return this.registry.save(this.actor(metadata), input);

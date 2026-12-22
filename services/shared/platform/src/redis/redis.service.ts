@@ -10,7 +10,7 @@ export class RedisService implements OnModuleInit, OnApplicationShutdown {
   private hasConnected = false;
   readonly client: RedisClientType;
 
-  constructor(config: ConfigService) {
+  public constructor(config: ConfigService) {
     this.client = createClient({
       url: config.getOrThrow<string>('redis.uri'),
       disableOfflineQueue: true,
@@ -29,7 +29,7 @@ export class RedisService implements OnModuleInit, OnApplicationShutdown {
     });
   }
 
-  async onModuleInit() {
+  public async onModuleInit() {
     try {
       await this.client.connect();
     } catch {
@@ -38,12 +38,12 @@ export class RedisService implements OnModuleInit, OnApplicationShutdown {
     }
   }
 
-  async ping() {
+  public async ping() {
     if (!this.client.isReady) throw new Error('Redis unavailable');
     return this.client.ping();
   }
 
-  async onApplicationShutdown() {
+  public async onApplicationShutdown() {
     if (!this.client.isOpen) return;
     if (!this.client.isReady) {
       this.client.destroy();

@@ -13,12 +13,12 @@ import { denied, fail, missing, move, validateCommand } from './movement';
 
 @Injectable()
 export class InventoryService {
-  constructor(
+  public constructor(
     private readonly db: DataSource,
     private readonly directory: DirectoryClient,
   ) {}
 
-  async check() {
+  public async check() {
     await this.db.query('SELECT 1 FROM inventory_items, inventory_movements LIMIT 0');
     return { ready: true };
   }
@@ -47,7 +47,7 @@ export class InventoryService {
     };
   }
 
-  async execute(actor: WorkspacePrincipal, raw: InventoryCommand): Promise<Movement> {
+  public async execute(actor: WorkspacePrincipal, raw: InventoryCommand): Promise<Movement> {
     const c = validateCommand(actor, raw);
     const seller = c.action === 'RECEIVE' || c.action === 'HAND_OVER';
     // A partner must still be authorized even when replaying a saved response.

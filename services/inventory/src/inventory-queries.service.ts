@@ -28,12 +28,12 @@ const balances = `SELECT
 
 @Injectable()
 export class InventoryQueries {
-  constructor(
+  public constructor(
     private readonly db: DataSource,
     private readonly directory: DirectoryClient,
   ) {}
 
-  async get(actor: WorkspacePrincipal, key: ItemKey) {
+  public async get(actor: WorkspacePrincipal, key: ItemKey) {
     if (!isUUID(key.itemId)) fail(status.INVALID_ARGUMENT, 'Invalid item ID');
     const page = await this.items(actor, { ...key, page: 1, limit: 1 });
     const item = page.items[0];
@@ -41,15 +41,15 @@ export class InventoryQueries {
     return item;
   }
 
-  items(actor: WorkspacePrincipal, q: InventoryQuery) {
+  public items(actor: WorkspacePrincipal, q: InventoryQuery) {
     return this.read<InventoryItem>(actor, q, 'items');
   }
 
-  balances(actor: WorkspacePrincipal, q: InventoryQuery) {
+  public balances(actor: WorkspacePrincipal, q: InventoryQuery) {
     return this.read<Balance>(actor, q, 'balances');
   }
 
-  movements(actor: WorkspacePrincipal, q: InventoryQuery) {
+  public movements(actor: WorkspacePrincipal, q: InventoryQuery) {
     return this.read<Movement>(actor, q, 'movements');
   }
 
