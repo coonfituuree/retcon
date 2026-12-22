@@ -4,7 +4,7 @@ The supplier sends goods to several shops on one trip. Each shop sees its own de
 
 Auth owns identity and sessions. The BFF authenticates each request and passes signed context to the service that owns the data. Web and mobile clients share the HTTP API. Each stage adds the necessary internal gRPC contracts, migrations, configuration and public endpoints.
 
-The HTTP API covers stages 1 and 2. See [directory operations](../prototype/api.md#registry) and [partner invitations](../prototype/api.md#partner-links). Inventory is next.
+The HTTP API covers [directories](../prototype/api.md#registry), [partner invitations](../prototype/api.md#partner-links) and [inventory](../prototype/api.md#inventory). Stage 4 adds batch synchronization and conflict review. Company activation is a separate Auth change.
 
 ## Delivery order
 
@@ -20,6 +20,12 @@ The HTTP API covers stages 1 and 2. See [directory operations](../prototype/api.
 | 8     | Tracking                                          | Accept timestamped locations from the assigned device. Publish permitted updates through the BFF. Mark stale positions and end access on completion, cancellation or revocation.                                                                         |
 | 9     | Documents and Notifications                       | Preserve handover documents, evidence and corrections. Deliver deduplicated notices for approaching deliveries, overdue returns and disputes.                                                                                                            |
 | 10    | Reporting and evaluation                          | Rebuild statements from confirmed facts, follow a discrepancy through the audit history and compare synchronization outcomes under the same workload.                                                                                                    |
+
+## Company registration and activation
+
+Planned Auth workflow. The applicant enters their name and contact details, chooses ИП, ТОО or АО and provides the business name. Store the request in the platform database. A Retcon moderator contacts the applicant and activates the service after review. A new application alone grants no operational access.
+
+Keep moderation separate from a company's ADMIN role. Record who reviewed the request and when. Apply the same activation rule to password and Google registration. Decide how to migrate existing organizations before enabling the rule.
 
 ## Decisions for the first scenario
 

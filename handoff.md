@@ -9,6 +9,8 @@
 - Record returnable and non-returnable packaging separately. Verify the two-shop example, partner isolation, offline retries and conflict review.
 - Keep Docker stopped unless the user requests startup. Preserve the diploma focus on offline operations and traceable corrections.
 
+- Planned registration requires the applicant’s name, contact details, ИП / ТОО / АО and business name. Save applications for Retcon moderators to contact applicants and activate access. See [company activation](docs/architecture/backend-roadmap.md#company-registration-and-activation).
+
 ## Decisions
 
 - Record product decisions and suggested implementation choices separately in the [partner plan](docs/future/11-seller-supplier-plan.md).
@@ -17,7 +19,7 @@
 ## Completed
 
 - Recorded the product extension, delivery sequence and acceptance criteria FUT-29–32. Partner links have API support. Deliveries and tracking remain planned.
-- Validation with Prettier and a local link check passed for the plan and related documentation.
+- Inventory has individual movements, QR labels, balances and replay protection. Runtime behavior remains unverified. Company registration with moderator review is planned only.
 
 ## Workspace map
 
@@ -26,6 +28,8 @@
 - `docs/verification.md` — reference, diploma evaluation and baseline checks.
 - `services/auth/`, `services/bff/`, `services/shared/contracts/` — reference, identity and workspace RPC.
 - `services/registry/`, `services/bff/src/registry/`, `services/bff/src/partner-links/` — stages 1 and 2 of the [backend plan](docs/architecture/backend-roadmap.md).
+- `services/inventory/src/`, `services/bff/src/inventory/`, `services/shared/contracts/proto/inventory/` — created, stock operations and partner access. See [API examples](docs/prototype/api.md#inventory).
+- `services/.env.example`, `services/scripts/setup-local.mjs`, `services/compose.yaml`, `infra/nginx.conf` — modified, Inventory configuration and routing.
 - `services/bff/test/workspace.test.mjs` — reference, access and deadline checks.
 - `frontend/` — Next.js account screens on `frontend-auth`. Follow `frontend/AGENTS.md` for Feature-Sliced Design. Use `src/features/auth` and `src/widgets/account-workspace` as examples.
 - `handoff.md` — created, continuation notes.
@@ -36,10 +40,10 @@
 
 ## Resume point
 
-- The `partner-links` branch adds invitations, scoped site access and revocation on top of `registry`. See the [API examples](docs/prototype/api.md#partner-links). Build and runtime behavior remain unverified. Keep work on the backend, skip tests and leave Docker stopped.
+- The `inventory` branch starts at `ec7d641` with Registry and partner links merged. Stage 3 source is in place. Build and runtime status unknown. Keep work on the backend, skip tests and leave Docker stopped.
 
 ## Next steps
 
-1. Implement Inventory with serialized returnables, quantity-based non-returnables and movement history. Validate the active link and site before sharing data.
-2. Add offline retries and conflict review.
+1. Extend Inventory command handling for stage 4 batches. Persist conflicts and their resolution without overwriting earlier movements.
+2. Schedule the Auth registration and moderator workflow separately. Allow activation only after contact.
 3. Add orders, reconciliation, multi-stop tracking and the companion app. Verify the two-shop scenario across devices.

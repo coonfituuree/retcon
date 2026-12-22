@@ -25,7 +25,7 @@ if (!existsSync(privatePath)) {
 if (!existsSync(envPath)) {
   const secret = () => randomBytes(24).toString('hex');
   let env = readFileSync(path.join(root, '.env.example'), 'utf8');
-  for (const name of ['auth', 'registry']) {
+  for (const name of ['auth', 'registry', 'inventory']) {
     const password = secret();
     env = env.replace(
       `${name.toUpperCase()}_DB_PASSWORD=replace-with-generated-secret`,
@@ -40,6 +40,11 @@ if (!existsSync(envPath)) {
   env = env.replace('replace-with-generated-session-secret', secret());
   env = env.replace('replace-with-generated-workspace-secret', randomBytes(32).toString('hex'));
   env = env.replace('replace-with-generated-registry-secret', randomBytes(32).toString('hex'));
+  env = env.replace('replace-with-generated-inventory-secret', randomBytes(32).toString('hex'));
+  env = env.replace(
+    'replace-with-generated-inventory-registry-secret',
+    randomBytes(32).toString('hex'),
+  );
   writeFileSync(envPath, env, { flag: 'wx', mode: 0o600 });
 }
 
@@ -47,7 +52,17 @@ const existing = parseEnv(readFileSync(envPath, 'utf8'));
 const defaults = parseEnv(readFileSync(path.join(root, '.env.example'), 'utf8'));
 const redisPassword = existing.REDIS_PASSWORD ?? randomBytes(24).toString('hex');
 const registryPassword = existing.REGISTRY_DB_PASSWORD ?? randomBytes(24).toString('hex');
+const inventoryPassword = existing.INVENTORY_DB_PASSWORD ?? randomBytes(24).toString('hex');
 const additions = {
+  INVENTORY_DB_PASSWORD: inventoryPassword,
+  INVENTORY_DATABASE_URL: defaults.INVENTORY_DATABASE_URL.replace(
+    'replace-with-generated-secret',
+    encodeURIComponent(inventoryPassword),
+  ),
+  INVENTORY_GRPC_BIND: defaults.INVENTORY_GRPC_BIND,
+  INVENTORY_REGISTRY_GRPC_TARGET: defaults.INVENTORY_REGISTRY_GRPC_TARGET,
+  INVENTORY_RPC_SECRET: randomBytes(32).toString('hex'),
+  INVENTORY_REGISTRY_RPC_SECRET: randomBytes(32).toString('hex'),
   ...Object.fromEntries(
     Object.entries(defaults).filter(
       ([key]) =>

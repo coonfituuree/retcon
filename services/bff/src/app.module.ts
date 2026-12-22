@@ -2,11 +2,13 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import type { GrpcOptions } from '@nestjs/microservices';
-import { registryGrpc, workspaceGrpc } from '@retcon/contracts';
+import { inventoryGrpc, registryGrpc, workspaceGrpc } from '@retcon/contracts';
 import { HttpThrottlingModule } from '@retcon/platform';
 import { AuthSessionClient } from './auth-session.client';
 import { bffConfiguration } from './configuration';
 import { HealthController } from './health.controller';
+import { INVENTORY, InventoryClient } from './inventory/inventory.client';
+import { InventoryController } from './inventory/inventory.controller';
 import { AUTH_GRPC_CLIENT, WorkspaceClient } from './workspace.client';
 import { REGISTRY_GRPC_CLIENT, RegistryClient } from './registry/registry.client';
 import { PartnerLinksController } from './partner-links/partner-links.controller';
@@ -37,6 +39,19 @@ import { WorkspaceController } from './workspace.controller';
         }),
       },
       {
+        name: INVENTORY,
+        inject: [ConfigService],
+        useFactory: (config: ConfigService): GrpcOptions => ({
+          transport: Transport.GRPC,
+          options: {
+            package: inventoryGrpc.package,
+            protoPath: inventoryGrpc.protoPath,
+            url: config.getOrThrow<string>('inventoryRpc.target'),
+            loader: { defaults: true },
+          },
+        }),
+      },
+      {
         name: AUTH_GRPC_CLIENT,
         inject: [ConfigService],
         useFactory: (config: ConfigService): GrpcOptions => ({
@@ -50,7 +65,13 @@ import { WorkspaceController } from './workspace.controller';
       },
     ]),
   ],
-  controllers: [HealthController, WorkspaceController, RegistryController, PartnerLinksController],
-  providers: [AuthSessionClient, WorkspaceClient, RegistryClient],
+  controllers: [
+    HealthController,
+    WorkspaceController,
+    RegistryController,
+    PartnerLinksController,
+    InventoryController,
+  ],
+  providers: [AuthSessionClient, WorkspaceClient, RegistryClient, InventoryClient],
 })
 export class AppModule {}
