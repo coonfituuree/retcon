@@ -3,11 +3,12 @@ import type { Metadata } from '@grpc/grpc-js';
 import { Controller } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GrpcMethod, RpcException } from '@nestjs/microservices';
-import { inventoryGrpc } from '@retcon/contracts';
+import { commerceInventoryContext, inventoryGrpc } from '@retcon/contracts';
 import type {
   InventoryCommand,
   InventoryQuery,
   ItemKey,
+  ReceiptQuery,
   OperationKey,
   SyncRequest,
   ConflictKey,
@@ -40,6 +41,21 @@ export class InventoryController {
       });
     return actor;
   }
+  @GrpcMethod(inventoryGrpc.service, 'GetCommerceReceipts')
+  public receipts(input: ReceiptQuery, metadata: Metadata) {
+    const key = this.config.get<Buffer>('commerceKey');
+    const actor =
+      key &&
+      verifyRpcActor(
+        metadata.get(commerceInventoryContext.metadataKey),
+        key,
+        commerceInventoryContext,
+      );
+    if (!actor)
+      throw new RpcException({ code: status.UNAUTHENTICATED, message: 'Invalid commerce context' });
+    return this.queries.receipts(actor, input);
+  }
+
   @GrpcMethod(inventoryGrpc.service, 'Check')
   public check() {
     return this.service.check();

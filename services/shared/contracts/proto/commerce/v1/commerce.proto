@@ -1,0 +1,166 @@
+syntax = "proto3";
+
+package retcon.commerce.v1;
+
+service CommerceService {
+  rpc PublishContract (PublishRequest) returns (Contract);
+  rpc GetContractSnapshot (ContractKey) returns (Contract);
+  rpc CreateOrder (OrderRequest) returns (Order);
+  rpc ChangeOrder (ChangeRequest) returns (Order);
+  rpc GetOrder (OrderKey) returns (Order);
+  rpc ListOrders (OrderQuery) returns (OrderPage);
+  rpc ListOrderEvents (EventQuery) returns (EventPage);
+  rpc Check (HealthRequest) returns (HealthReply);
+}
+
+message HealthRequest {}
+message HealthReply { bool ready = 1; }
+
+message CatalogInput {
+  string kind = 1;
+  string entry_id = 2;
+  optional uint32 unit_price_minor = 3;
+  optional uint32 return_days = 4;
+  optional uint32 deposit_minor = 5;
+}
+
+message PublishRequest {
+  string link_id = 1;
+  string operation_id = 2;
+  optional uint32 expected_version = 3;
+  string terms = 4;
+  repeated CatalogInput catalog = 5;
+}
+
+message ContractKey {
+  string link_id = 1;
+  optional uint32 version = 2;
+}
+
+message CatalogItem {
+  string kind = 1;
+  string entry_id = 2;
+  uint32 unit_price_minor = 3;
+  optional uint32 return_days = 4;
+  optional uint32 deposit_minor = 5;
+  string name = 6;
+  string code = 7;
+  optional string unit = 8;
+  optional string return_policy = 9;
+}
+
+message Contract {
+  string link_id = 1;
+  string supplier_id = 2;
+  string seller_id = 3;
+  uint32 version = 4;
+  string effective_at = 5;
+  string currency = 6;
+  string terms = 7;
+  repeated CatalogItem catalog = 8;
+}
+
+message RequestLine {
+  string entry_id = 1;
+  string direction = 2;
+  uint32 quantity = 3;
+}
+
+message OrderRequest {
+  string link_id = 1;
+  string operation_id = 2;
+  uint32 contract_version = 3;
+  string site_id = 4;
+  string window_start = 5;
+  string window_end = 6;
+  repeated RequestLine lines = 7;
+}
+
+message ChangeRequest {
+  string link_id = 1;
+  string order_id = 2;
+  string operation_id = 3;
+  uint32 version = 4;
+  string action = 5;
+  optional string line_id = 6;
+  optional uint32 quantity = 7;
+  repeated string receipt_ids = 8;
+  optional string reason = 9;
+}
+
+message OrderKey {
+  string link_id = 1;
+  string order_id = 2;
+}
+message OrderLine {
+  string line_id = 1;
+  string entry_id = 2;
+  string direction = 3;
+  uint32 quantity = 4;
+  uint32 fulfilled = 5;
+  uint32 remaining = 6;
+  CatalogItem entry = 7;
+}
+message Order {
+  string link_id = 1;
+  string order_id = 2;
+  string supplier_id = 3;
+  string seller_id = 4;
+  string requested_by = 5;
+  uint32 contract_version = 6;
+  string site_id = 7;
+  string site_name = 8;
+  string address = 9;
+  string window_start = 10;
+  string window_end = 11;
+  uint32 version = 12;
+  string state = 13;
+  string created_at = 14;
+  optional string confirmed_at = 15;
+  repeated OrderLine lines = 16;
+}
+message OrderQuery {
+  string link_id = 1;
+  optional string site_id = 2;
+  optional string state = 3;
+  uint32 page = 4;
+  uint32 limit = 5;
+}
+message OrderPage {
+  repeated Order items = 1;
+  uint32 total = 2;
+  uint32 page = 3;
+  uint32 limit = 4;
+}
+message AppliedReceipt {
+  string operation_id = 1;
+  string item_id = 2;
+  string type_id = 3;
+  uint32 quantity = 4;
+  string return_policy = 5;
+  string occurred_at = 6;
+  optional string due_at = 7;
+}
+message OrderEvent {
+  string operation_id = 1;
+  string organization_id = 2;
+  string at = 3;
+  uint32 version = 4;
+  string action = 5;
+  optional string line_id = 6;
+  optional uint32 quantity = 7;
+  optional string reason = 8;
+  repeated AppliedReceipt receipts = 9;
+}
+message EventQuery {
+  string link_id = 1;
+  string order_id = 2;
+  uint32 page = 3;
+  uint32 limit = 4;
+}
+message EventPage {
+  repeated OrderEvent items = 1;
+  uint32 total = 2;
+  uint32 page = 3;
+  uint32 limit = 4;
+}

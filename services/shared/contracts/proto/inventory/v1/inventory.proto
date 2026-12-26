@@ -13,8 +13,24 @@ service InventoryService {
   rpc ListConflicts (ConflictQuery) returns (ConflictPage);
   rpc GetConflict (ConflictKey) returns (ConflictDetail);
   rpc ResolveConflict (ResolveRequest) returns (Resolution);
+  rpc GetCommerceReceipts (ReceiptQuery) returns (ReceiptList);
   rpc Check (HealthRequest) returns (HealthReply);
 }
+
+message ReceiptQuery {
+  string link_id = 1;
+  string site_id = 2;
+  repeated string operation_ids = 3;
+}
+message Receipt {
+  string operation_id = 1;
+  string item_id = 2;
+  string type_id = 3;
+  uint32 quantity = 4;
+  string return_policy = 5;
+  string occurred_at = 6;
+}
+message ReceiptList { repeated Receipt items = 1; }
 
 message SyncRequest {
   string device_id = 1;

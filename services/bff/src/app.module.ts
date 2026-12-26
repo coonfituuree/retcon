@@ -2,11 +2,13 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import type { GrpcOptions } from '@nestjs/microservices';
-import { inventoryGrpc, registryGrpc, workspaceGrpc } from '@retcon/contracts';
+import { commerceGrpc, inventoryGrpc, registryGrpc, workspaceGrpc } from '@retcon/contracts';
 import { HttpThrottlingModule } from '@retcon/platform';
 import { AuthSessionClient } from './auth-session.client';
 import { bffConfiguration } from './configuration';
 import { HealthController } from './health.controller';
+import { COMMERCE, CommerceClient } from './commerce/commerce.client';
+import { CommerceController } from './commerce/commerce.controller';
 import { INVENTORY, InventoryClient } from './inventory/inventory.client';
 import { SyncController } from './inventory/sync.controller';
 import { InventoryController } from './inventory/inventory.controller';
@@ -53,6 +55,19 @@ import { WorkspaceController } from './workspace.controller';
         }),
       },
       {
+        name: COMMERCE,
+        inject: [ConfigService],
+        useFactory: (config: ConfigService): GrpcOptions => ({
+          transport: Transport.GRPC,
+          options: {
+            package: commerceGrpc.package,
+            protoPath: commerceGrpc.protoPath,
+            url: config.getOrThrow<string>('commerceRpc.target'),
+            loader: { defaults: true },
+          },
+        }),
+      },
+      {
         name: AUTH_GRPC_CLIENT,
         inject: [ConfigService],
         useFactory: (config: ConfigService): GrpcOptions => ({
@@ -72,8 +87,9 @@ import { WorkspaceController } from './workspace.controller';
     RegistryController,
     PartnerLinksController,
     InventoryController,
+    CommerceController,
     SyncController,
   ],
-  providers: [AuthSessionClient, WorkspaceClient, RegistryClient, InventoryClient],
+  providers: [AuthSessionClient, WorkspaceClient, RegistryClient, InventoryClient, CommerceClient],
 })
 export class AppModule {}

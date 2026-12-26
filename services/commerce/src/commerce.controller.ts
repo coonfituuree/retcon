@@ -1,0 +1,74 @@
+import { status } from '@grpc/grpc-js';
+import type { Metadata } from '@grpc/grpc-js';
+import { Controller } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { GrpcMethod, RpcException } from '@nestjs/microservices';
+import { commerceGrpc } from '@retcon/contracts';
+import type {
+  PublishContract,
+  ContractKey,
+  CreateOrder,
+  OrderChange,
+  OrderKey,
+  OrderQuery,
+  EventQuery,
+} from '@retcon/contracts';
+import { verifyRpcActor } from '@retcon/platform';
+import { CommerceService } from './commerce.service';
+
+@Controller()
+export class CommerceController {
+  public constructor(
+    private readonly config: ConfigService,
+    private readonly service: CommerceService,
+  ) {}
+  private actor(metadata: Metadata) {
+    const actor = verifyRpcActor(
+      metadata.get(commerceGrpc.metadataKey),
+      this.config.getOrThrow<Buffer>('commerceKey'),
+      commerceGrpc,
+    );
+    if (!actor)
+      throw new RpcException({ code: status.UNAUTHENTICATED, message: 'Invalid commerce context' });
+    return actor;
+  }
+  @GrpcMethod(commerceGrpc.service, 'Check')
+  public check() {
+    return this.service.check();
+  }
+
+  @GrpcMethod(commerceGrpc.service, 'PublishContract')
+  public publish(input: PublishContract, metadata: Metadata) {
+    return this.service.publish(this.actor(metadata), input);
+  }
+
+  @GrpcMethod(commerceGrpc.service, 'GetContractSnapshot')
+  public contract(input: ContractKey, metadata: Metadata) {
+    return this.service.contract(this.actor(metadata), input);
+  }
+
+  @GrpcMethod(commerceGrpc.service, 'CreateOrder')
+  public create(input: CreateOrder, metadata: Metadata) {
+    return this.service.create(this.actor(metadata), input);
+  }
+
+  @GrpcMethod(commerceGrpc.service, 'ChangeOrder')
+  public change(input: OrderChange, metadata: Metadata) {
+    return this.service.change(this.actor(metadata), input);
+  }
+
+  @GrpcMethod(commerceGrpc.service, 'GetOrder')
+  public get(input: OrderKey, metadata: Metadata) {
+    return this.service.get(this.actor(metadata), input);
+  }
+
+  @GrpcMethod(commerceGrpc.service, 'ListOrders')
+  public orders(input: OrderQuery, metadata: Metadata) {
+    return this.service.orders(this.actor(metadata), input);
+  }
+
+  @GrpcMethod(commerceGrpc.service, 'ListOrderEvents')
+  public events(input: EventQuery, metadata: Metadata) {
+    return this.service.events(this.actor(metadata), input);
+  }
+}

@@ -32,6 +32,10 @@ function configuration() {
   return {
     service: 'inventory',
     database: databaseSettings(url),
+    commerceKey:
+      process.env.COMMERCE_INVENTORY_RPC_SECRET === undefined
+        ? null
+        : readRpcKey('COMMERCE_INVENTORY_RPC_SECRET'),
     inventoryKey: readRpcKey('INVENTORY_RPC_SECRET'),
     directory: {
       key: readRpcKey('INVENTORY_REGISTRY_RPC_SECRET'),

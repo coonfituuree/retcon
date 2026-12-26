@@ -3,7 +3,7 @@ import type { Metadata } from '@grpc/grpc-js';
 import { Controller } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GrpcMethod, RpcException } from '@nestjs/microservices';
-import { inventoryRegistryContext, registryGrpc } from '@retcon/contracts';
+import { commerceRegistryContext, inventoryRegistryContext, registryGrpc } from '@retcon/contracts';
 import type {
   ChangePartnerLinkRequest,
   GetPartnerLinkRequest,
@@ -38,6 +38,17 @@ export class RegistryController {
   }
 
   private readActor(metadata: Metadata) {
+    const commerce = metadata.get(commerceRegistryContext.metadataKey);
+    if (commerce.length) {
+      const key = this.config.get<Buffer>('registryRpc.commerceKey');
+      const actor = key && verifyRpcActor(commerce, key, commerceRegistryContext);
+      if (!actor)
+        throw new RpcException({
+          code: status.UNAUTHENTICATED,
+          message: 'Invalid commerce context',
+        });
+      return actor;
+    }
     const values = metadata.get(inventoryRegistryContext.metadataKey);
     if (!values.length) return this.actor(metadata);
     const key = this.config.get<Buffer>('registryRpc.inventoryKey');
@@ -82,7 +93,15 @@ export class RegistryController {
 
   @GrpcMethod(registryGrpc.service, 'GetEntry')
   public get(input: EntryKey, metadata: Metadata) {
-    return this.registry.get(this.readActor(metadata), input);
+    const actor = this.readActor(metadata);
+    if (
+      metadata.get(commerceRegistryContext.metadataKey).length &&
+      input.kind !== 'products' &&
+      input.kind !== 'container-types'
+    ) {
+      throw new RpcException({ code: status.PERMISSION_DENIED, message: 'Catalog entry required' });
+    }
+    return this.registry.get(actor, input);
   }
 
   @GrpcMethod(registryGrpc.service, 'CreateEntry')

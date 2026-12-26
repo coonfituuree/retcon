@@ -7,6 +7,9 @@ export function readRpcKey(
     | 'WORKSPACE_RPC_SECRET'
     | 'REGISTRY_RPC_SECRET'
     | 'INVENTORY_RPC_SECRET'
+    | 'COMMERCE_RPC_SECRET'
+    | 'COMMERCE_REGISTRY_RPC_SECRET'
+    | 'COMMERCE_INVENTORY_RPC_SECRET'
     | 'INVENTORY_REGISTRY_RPC_SECRET',
 ) {
   const secret = process.env[name];
@@ -23,6 +26,10 @@ export function readGrpcAddress(
     | 'REGISTRY_GRPC_BIND'
     | 'BFF_REGISTRY_GRPC_TARGET'
     | 'INVENTORY_GRPC_BIND'
+    | 'COMMERCE_GRPC_BIND'
+    | 'BFF_COMMERCE_GRPC_TARGET'
+    | 'COMMERCE_REGISTRY_GRPC_TARGET'
+    | 'COMMERCE_INVENTORY_GRPC_TARGET'
     | 'BFF_INVENTORY_GRPC_TARGET'
     | 'INVENTORY_REGISTRY_GRPC_TARGET',
 ) {
@@ -32,7 +39,9 @@ export function readGrpcAddress(
       ? '127.0.0.1:50052'
       : name.includes('INVENTORY')
         ? '127.0.0.1:50053'
-        : '127.0.0.1:50051');
+        : name.includes('COMMERCE')
+          ? '127.0.0.1:50054'
+          : '127.0.0.1:50051');
   const match = /^(?:[a-z0-9.-]+|\[[0-9a-f:]+\]):([0-9]+)$/i.exec(address);
   const port = Number(match?.[1]);
   if (!match || port < 1 || port > 65_535) {

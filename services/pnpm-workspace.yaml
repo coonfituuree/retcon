@@ -3,6 +3,7 @@ packages:
   - bff
   - registry
   - inventory
+  - commerce
   - shared/*
 injectWorkspacePackages: true
 syncInjectedDepsAfterScripts:
