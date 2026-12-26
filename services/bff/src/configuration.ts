@@ -5,8 +5,11 @@ import {
   readWorkspaceRpcKey,
 } from '@retcon/platform';
 
-function readTimeout(name: 'BFF_AUTH_HTTP_TIMEOUT_MS' | 'BFF_GRPC_TIMEOUT_MS') {
-  const timeout = Number(process.env[name] ?? '2000');
+function readTimeout(
+  name: 'BFF_AUTH_HTTP_TIMEOUT_MS' | 'BFF_GRPC_TIMEOUT_MS' | 'BFF_COMMERCE_TIMEOUT_MS',
+  fallback = 2000,
+) {
+  const timeout = Number(process.env[name] ?? fallback);
   if (!Number.isInteger(timeout) || timeout < 50 || timeout > 10_000) {
     throw new Error(`${name} must be between 50 and 10000 milliseconds`);
   }
@@ -41,6 +44,11 @@ export function bffConfiguration() {
       key:
         process.env.INVENTORY_RPC_SECRET === undefined ? null : readRpcKey('INVENTORY_RPC_SECRET'),
       timeoutMs: readTimeout('BFF_GRPC_TIMEOUT_MS'),
+    },
+    commerceRpc: {
+      target: readGrpcAddress('BFF_COMMERCE_GRPC_TARGET'),
+      key: process.env.COMMERCE_RPC_SECRET === undefined ? null : readRpcKey('COMMERCE_RPC_SECRET'),
+      timeoutMs: readTimeout('BFF_COMMERCE_TIMEOUT_MS', 10000),
     },
     workspaceRpc: {
       target: readGrpcAddress('BFF_AUTH_GRPC_TARGET'),

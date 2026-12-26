@@ -2,18 +2,22 @@
 
 This page describes the current executable architecture. The [future microservice architecture](../future/06-target-architecture.md) describes the planned services for settlements, logistics and tracking.
 
-Nginx exposes Auth and the BFF. Registry and Inventory accept private gRPC calls from the BFF. Auth owns its PostgreSQL database and Redis session store. The public workspace read uses either a Redis-backed browser cookie or an RS256 Bearer JWT.
+Nginx exposes Auth and the BFF. Registry, Inventory and Commerce accept private gRPC calls from the BFF. Auth owns its PostgreSQL database and Redis session store. The public workspace read uses either a Redis-backed browser cookie or an RS256 Bearer JWT.
 
 ```mermaid
 flowchart LR
   Client["HTTP client"] --> Gateway["Nginx :8080"]
   Gateway -->|Account HTTP| Auth["Auth :3001 HTTP / :50051 gRPC"]
-  Gateway -->|Workspace, directories and partner links| BFF["BFF :3002"]
+  Gateway -->|Workspace, directories, stock and orders| BFF["BFF :3002"]
   BFF -->|HTTP session check| Auth
   BFF -->|gRPC workspace and partner lookup| Auth
   BFF -->|gRPC directories and partner links| Registry["Registry :50052"]
   BFF -->|gRPC movements and balances| Inventory["Inventory :50053"]
   Inventory -->|gRPC scope and directory reads| Registry
+  BFF -->|gRPC contracts and orders| Commerce["Commerce :50054"]
+  Commerce -->|gRPC sites and catalog| Registry
+  Commerce -->|gRPC receipts| Inventory
+  Commerce --> CommerceDB[("Commerce PostgreSQL")]
   Inventory --> InventoryDB[("Inventory PostgreSQL")]
   Registry --> RegistryDB[("Registry PostgreSQL")]
   Auth --> DB[("Auth PostgreSQL")]
@@ -32,6 +36,7 @@ flowchart LR
 | PlatformModule      | HTTP middleware, logging, errors, throttling and health                               |
 | BFF                 | HTTP workspace and directory API with signed gRPC context                             |
 | Inventory           | Item and lot state, reservations, QR identifiers, movements and outstanding returns   |
+| Commerce            | Contract versions, orders, partial handovers and pickup requests                      |
 | Registry            | Organization-scoped counterparties, sites, products and packaging types               |
 | Shared contracts    | Roles, principal claims and the versioned Protobuf contract                           |
 
@@ -45,7 +50,15 @@ Registry owns `registry_entries`. Only administrators can edit records. A site c
 
 Registry checks the signed caller against both parties and the current link state on each read. Only the selected sites are shared. Revoking a link stops subsequent reads even if the caller keeps the same session. Expired invitations disappear from queries immediately. A replacement invitation marks the old row expired in the same transaction.
 
+[Commerce](../prototype/api.md#commerce) stores contract versions in `commerce_contracts` and orders in `commerce_orders`. Each order belongs to one partner link and site. The service locks the order, checks its version and saves the result and event in `commerce_commands` in one transaction. The unique key in `commerce_receipts` prevents applying a receiving organization's Inventory operation twice. Inventory owns physical balances.
+
 Inventory stores the latest state per owner and item in `inventory_items`. Each successful command appends a versioned snapshot to `inventory_movements` in the same TypeORM transaction. A row lock serializes edits. A separate transaction lock serializes retries by organization and operation ID. Registry confirms the permitted sites on partner requests. The shop sees only events for that link, with internal warehouse IDs, employee IDs and notes removed from history.
+
+### Synchronization
+
+Single movements and [offline uploads](../prototype/api.md#offline-sync-and-conflict-review) use the same transaction. `inventory_operations` records the first normalized command and result for an organization and operation ID. The server records device observation time, receipt time and posting time separately. Item versions determine ordering. Migration backfills receipts for earlier movements using their posting times.
+
+A conflicting operation stores the observed server state without changing the item. An administrator locks the conflict before adding a decision to `inventory_resolutions`. Reapplying the original command creates a new operation in the same transaction as the decision. A failed version check rolls back both changes. The first receipt and movement history remain intact.
 
 ## Decisions
 
@@ -55,7 +68,7 @@ I use Google OAuth for optional sign-in and SMTP for email challenges. PostgreSQ
 
 ## Project context and diagrams
 
-I distinguish the target product from the current executable components. Operators will capture business operations, administrators will manage access and review discrepancies, and auditors will inspect history. Inventory supports individual movements. Offline batches and reconciliation remain planned.
+I distinguish the target product from the current executable components. Operators will capture business operations, administrators will manage access and review discrepancies, and auditors will inspect history. Inventory supports individual movements, batch uploads and conflict review. Persistent device queues and financial reconciliation remain planned.
 
 ![Project context](../diagrams/context.svg)
 

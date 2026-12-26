@@ -1,6 +1,9 @@
 import { status } from '@grpc/grpc-js';
 import { Injectable } from '@nestjs/common';
+import { maxReceipts } from '@retcon/contracts';
 import type {
+  InventoryReceipt,
+  ReceiptQuery,
   Balance,
   InventoryItem,
   InventoryPage,
@@ -32,6 +35,42 @@ export class InventoryQueries {
     private readonly db: DataSource,
     private readonly directory: DirectoryClient,
   ) {}
+
+  public async receipts(actor: WorkspacePrincipal, input: ReceiptQuery) {
+    const { linkId, siteId, operationIds } = input;
+    if (
+      !isUUID(linkId) ||
+      !isUUID(siteId) ||
+      !Array.isArray(operationIds) ||
+      operationIds.length < 1 ||
+      operationIds.length > maxReceipts ||
+      operationIds.some((id) => !isUUID(id))
+    ) {
+      fail(status.INVALID_ARGUMENT, 'Invalid receipt query');
+    }
+    const scope = await this.directory.scope(actor, linkId, siteId);
+    // The site column retains the original partner site even after a warehouse return.
+    const items = await this.db.query<InventoryReceipt[]>(
+      `
+    SELECT operation_id AS "operationId",item_id AS "itemId",movement->'item'->>'typeId' AS "typeId",
+      (movement->'item'->>'quantity')::int AS quantity,movement->'item'->>'returnPolicy' AS "returnPolicy",
+      movement->>'occurredAt' AS "occurredAt"
+    FROM inventory_movements
+    WHERE owner_id=$1 AND actor_tenant_id=$2 AND link_id=$3 AND site_id=$4
+      AND operation_id=ANY($5::uuid[]) AND movement->>'action'=$6
+    ORDER BY operation_id`,
+      [
+        scope.ownerId,
+        actor.tenantId,
+        linkId,
+        siteId,
+        operationIds,
+        scope.seller ? 'RECEIVE' : 'ACCEPT_RETURN',
+      ],
+    );
+    if (items.length !== operationIds.length) missing();
+    return { items };
+  }
 
   public async get(actor: WorkspacePrincipal, key: ItemKey) {
     if (!isUUID(key.itemId)) fail(status.INVALID_ARGUMENT, 'Invalid item ID');

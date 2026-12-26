@@ -25,7 +25,7 @@ if (!existsSync(privatePath)) {
 if (!existsSync(envPath)) {
   const secret = () => randomBytes(24).toString('hex');
   let env = readFileSync(path.join(root, '.env.example'), 'utf8');
-  for (const name of ['auth', 'registry', 'inventory']) {
+  for (const name of ['auth', 'registry', 'inventory', 'commerce']) {
     const password = secret();
     env = env.replace(
       `${name.toUpperCase()}_DB_PASSWORD=replace-with-generated-secret`,
@@ -45,6 +45,15 @@ if (!existsSync(envPath)) {
     'replace-with-generated-inventory-registry-secret',
     randomBytes(32).toString('hex'),
   );
+  env = env.replace('replace-with-generated-commerce-secret', randomBytes(32).toString('hex'));
+  env = env.replace(
+    'replace-with-generated-commerce-registry-secret',
+    randomBytes(32).toString('hex'),
+  );
+  env = env.replace(
+    'replace-with-generated-commerce-inventory-secret',
+    randomBytes(32).toString('hex'),
+  );
   writeFileSync(envPath, env, { flag: 'wx', mode: 0o600 });
 }
 
@@ -53,6 +62,7 @@ const defaults = parseEnv(readFileSync(path.join(root, '.env.example'), 'utf8'))
 const redisPassword = existing.REDIS_PASSWORD ?? randomBytes(24).toString('hex');
 const registryPassword = existing.REGISTRY_DB_PASSWORD ?? randomBytes(24).toString('hex');
 const inventoryPassword = existing.INVENTORY_DB_PASSWORD ?? randomBytes(24).toString('hex');
+const commercePassword = existing.COMMERCE_DB_PASSWORD ?? randomBytes(24).toString('hex');
 const additions = {
   INVENTORY_DB_PASSWORD: inventoryPassword,
   INVENTORY_DATABASE_URL: defaults.INVENTORY_DATABASE_URL.replace(
@@ -63,6 +73,17 @@ const additions = {
   INVENTORY_REGISTRY_GRPC_TARGET: defaults.INVENTORY_REGISTRY_GRPC_TARGET,
   INVENTORY_RPC_SECRET: randomBytes(32).toString('hex'),
   INVENTORY_REGISTRY_RPC_SECRET: randomBytes(32).toString('hex'),
+  COMMERCE_DB_PASSWORD: commercePassword,
+  COMMERCE_DATABASE_URL: defaults.COMMERCE_DATABASE_URL.replace(
+    'replace-with-generated-secret',
+    encodeURIComponent(commercePassword),
+  ),
+  COMMERCE_GRPC_BIND: defaults.COMMERCE_GRPC_BIND,
+  COMMERCE_REGISTRY_GRPC_TARGET: defaults.COMMERCE_REGISTRY_GRPC_TARGET,
+  COMMERCE_RPC_SECRET: randomBytes(32).toString('hex'),
+  COMMERCE_REGISTRY_RPC_SECRET: randomBytes(32).toString('hex'),
+  COMMERCE_INVENTORY_GRPC_TARGET: defaults.COMMERCE_INVENTORY_GRPC_TARGET,
+  COMMERCE_INVENTORY_RPC_SECRET: randomBytes(32).toString('hex'),
   ...Object.fromEntries(
     Object.entries(defaults).filter(
       ([key]) =>

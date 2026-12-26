@@ -9,6 +9,8 @@ export * from './workspace';
 export * from './registry';
 export * from './partner-links';
 export * from './inventory';
+export * from './sync';
+export * from './commerce';
 export class PrincipalDto {
   @IsUUID() sub!: string;
   @IsUUID() tenantId!: string;

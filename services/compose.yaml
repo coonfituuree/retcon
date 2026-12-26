@@ -60,6 +60,22 @@ services:
       timeout: 3s
       retries: 20
 
+  commerce-db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: retcon_commerce
+      POSTGRES_USER: retcon_commerce
+      POSTGRES_PASSWORD: ${COMMERCE_DB_PASSWORD:?Run pnpm setup:local}
+    ports: ['127.0.0.1:5436:5432']
+    volumes: [commerce_data:/var/lib/postgresql/data]
+    networks: [backend]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U retcon_commerce -d retcon_commerce']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   redis:
     image: redis:8.2-alpine
     restart: unless-stopped
@@ -157,6 +173,7 @@ services:
       NODE_ENV: ${NODE_ENV:-development}
       REGISTRY_DATABASE_URL: postgresql://retcon_registry:${REGISTRY_DB_PASSWORD}@registry-db:5432/retcon_registry
       INVENTORY_REGISTRY_RPC_SECRET: ${INVENTORY_REGISTRY_RPC_SECRET:?Run pnpm setup:local}
+      COMMERCE_REGISTRY_RPC_SECRET: ${COMMERCE_REGISTRY_RPC_SECRET:?Run pnpm setup:local}
       REGISTRY_GRPC_BIND: 0.0.0.0:50052
       REGISTRY_RPC_SECRET: ${REGISTRY_RPC_SECRET:?Run pnpm setup:local}
       DB_POOL_MAX: ${DB_POOL_MAX:-10}
@@ -179,6 +196,7 @@ services:
       INVENTORY_DB_HOST: inventory-db
       INVENTORY_REGISTRY_RPC_SECRET: ${INVENTORY_REGISTRY_RPC_SECRET:?Run pnpm setup:local}
       INVENTORY_REGISTRY_GRPC_TARGET: registry:50052
+      COMMERCE_INVENTORY_RPC_SECRET: ${COMMERCE_INVENTORY_RPC_SECRET:?Run pnpm setup:local}
       INVENTORY_GRPC_BIND: 0.0.0.0:50053
       INVENTORY_RPC_SECRET: ${INVENTORY_RPC_SECRET:?Run pnpm setup:local}
       DB_POOL_MAX: ${DB_POOL_MAX:-10}
@@ -191,6 +209,32 @@ services:
     depends_on:
       registry: { condition: service_healthy }
       inventory-db: { condition: service_healthy }
+
+  commerce:
+    <<: *runtime
+    mem_limit: 256m
+    build: { context: ., dockerfile: commerce/Dockerfile, target: runtime }
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      COMMERCE_DB_PASSWORD: ${COMMERCE_DB_PASSWORD:?Run pnpm setup:local}
+      COMMERCE_DB_HOST: commerce-db
+      COMMERCE_REGISTRY_RPC_SECRET: ${COMMERCE_REGISTRY_RPC_SECRET:?Run pnpm setup:local}
+      COMMERCE_REGISTRY_GRPC_TARGET: registry:50052
+      COMMERCE_INVENTORY_RPC_SECRET: ${COMMERCE_INVENTORY_RPC_SECRET:?Run pnpm setup:local}
+      COMMERCE_INVENTORY_GRPC_TARGET: inventory:50053
+      COMMERCE_GRPC_BIND: 0.0.0.0:50054
+      COMMERCE_RPC_SECRET: ${COMMERCE_RPC_SECRET:?Run pnpm setup:local}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      DB_RETRY_ATTEMPTS: ${DB_RETRY_ATTEMPTS:-3}
+      DB_RETRY_DELAY_MS: ${DB_RETRY_DELAY_MS:-2000}
+      DB_CONNECTION_TIMEOUT_MS: ${DB_CONNECTION_TIMEOUT_MS:-5000}
+      DB_IDLE_TIMEOUT_MS: ${DB_IDLE_TIMEOUT_MS:-30000}
+      DB_STATEMENT_TIMEOUT_MS: ${DB_STATEMENT_TIMEOUT_MS:-15000}
+      DB_LOCK_TIMEOUT_MS: ${DB_LOCK_TIMEOUT_MS:-5000}
+    depends_on:
+      registry: { condition: service_healthy }
+      inventory: { condition: service_healthy }
+      commerce-db: { condition: service_healthy }
 
   bff:
     <<: *runtime
@@ -207,17 +251,21 @@ services:
       BFF_PORT: 3002
       BFF_AUTH_HTTP_URL: http://auth:3001
       BFF_AUTH_GRPC_TARGET: auth:50051
+      BFF_COMMERCE_GRPC_TARGET: commerce:50054
+      COMMERCE_RPC_SECRET: ${COMMERCE_RPC_SECRET:?Run pnpm setup:local}
       BFF_INVENTORY_GRPC_TARGET: inventory:50053
       INVENTORY_RPC_SECRET: ${INVENTORY_RPC_SECRET:?Run pnpm setup:local}
       BFF_REGISTRY_GRPC_TARGET: registry:50052
       REGISTRY_RPC_SECRET: ${REGISTRY_RPC_SECRET:?Run pnpm setup:local}
       BFF_AUTH_HTTP_TIMEOUT_MS: ${BFF_AUTH_HTTP_TIMEOUT_MS:-2000}
+      BFF_COMMERCE_TIMEOUT_MS: ${BFF_COMMERCE_TIMEOUT_MS:-10000}
       BFF_GRPC_TIMEOUT_MS: ${BFF_GRPC_TIMEOUT_MS:-2000}
       WORKSPACE_RPC_SECRET: ${WORKSPACE_RPC_SECRET:?Run pnpm setup:local}
     depends_on:
       auth: { condition: service_healthy }
       registry: { condition: service_healthy }
       inventory: { condition: service_healthy }
+      commerce: { condition: service_healthy }
 
   gateway:
     <<: *runtime
@@ -235,6 +283,7 @@ networks:
   backend: { driver: bridge }
 volumes:
   auth_data:
+  commerce_data:
   inventory_data:
   registry_data:
   redis_data:

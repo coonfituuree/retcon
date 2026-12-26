@@ -18,8 +18,9 @@
 
 ## Completed
 
-- Recorded the product extension, delivery sequence and acceptance criteria FUT-29–32. Partner links have API support. Deliveries and tracking remain planned.
+- Recorded the product extension, delivery sequence and acceptance criteria FUT-29–32. Partner links have API support. Route planning and tracking remain planned.
 - Inventory has individual movements, QR labels, balances and replay protection. Runtime behavior remains unverified. Company registration with moderator review is planned only.
+- Commerce stores contract versions, orders and receipt allocations. Orders use one site and integer tiyn. Inventory records physical transfers.
 
 ## Workspace map
 
@@ -29,7 +30,9 @@
 - `services/auth/`, `services/bff/`, `services/shared/contracts/` — reference, identity and workspace RPC.
 - `services/registry/`, `services/bff/src/registry/`, `services/bff/src/partner-links/` — stages 1 and 2 of the [backend plan](docs/architecture/backend-roadmap.md).
 - `services/inventory/src/`, `services/bff/src/inventory/`, `services/shared/contracts/proto/inventory/` — created, stock operations and partner access. See [API examples](docs/prototype/api.md#inventory).
-- `services/.env.example`, `services/scripts/setup-local.mjs`, `services/compose.yaml`, `infra/nginx.conf` — modified, Inventory configuration and routing.
+- `services/.env.example`, `services/scripts/setup-local.mjs`, `services/compose.yaml`, `infra/nginx.conf` — service configuration and routing.
+- `services/commerce/src/`, `services/bff/src/commerce/`, `services/shared/contracts/proto/commerce/` — [contracts, orders and receipt allocation](docs/prototype/api.md#commerce).
+- `services/inventory/src/sync/`, `services/inventory/src/database/migrations/`, `services/bff/src/inventory/`, `services/shared/contracts/` — [offline uploads and conflict review](docs/prototype/api.md#offline-sync-and-conflict-review). Client persistence remains planned.
 - `services/bff/test/workspace.test.mjs` — reference, access and deadline checks.
 - `frontend/` — Next.js account screens on `frontend-auth`. Follow `frontend/AGENTS.md` for Feature-Sliced Design. Use `src/features/auth` and `src/widgets/account-workspace` as examples.
 - `handoff.md` — created, continuation notes.
@@ -40,10 +43,10 @@
 
 ## Resume point
 
-- The `inventory` branch starts at `ec7d641` with Registry and partner links merged. Stage 3 source is in place. Build and runtime status unknown. Keep work on the backend, skip tests and leave Docker stopped.
+- The `commerce` branch starts at `0b301a8` on `offline-sync`. Stage 5 backend code is in place. Build and runtime behavior remain unverified. Stay on the backend, skip tests and leave Docker stopped.
 
 ## Next steps
 
-1. Extend Inventory command handling for stage 4 batches. Persist conflicts and their resolution without overwriting earlier movements.
+1. Stage 6 is Settlements. Record deposits, payments and adjustments by contract. Deduplicate confirmed events and reconcile money separately from packaging balances.
 2. Schedule the Auth registration and moderator workflow separately. Allow activation only after contact.
-3. Add orders, reconciliation, multi-stop tracking and the companion app. Verify the two-shop scenario across devices.
+3. Add logistics, multi-stop tracking and the companion app. Verify the two-shop scenario across devices.

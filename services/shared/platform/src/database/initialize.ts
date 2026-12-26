@@ -2,7 +2,7 @@ import { DataSource, MigrationExecutor } from 'typeorm';
 import type { DataSourceOptions } from 'typeorm';
 
 export async function initializeDatabase(
-  service: 'auth' | 'registry' | 'inventory',
+  service: 'auth' | 'registry' | 'inventory' | 'commerce',
   options?: DataSourceOptions,
 ) {
   if (!options) throw new Error('Missing TypeORM settings');

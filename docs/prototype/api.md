@@ -160,6 +160,143 @@ For actual retries retain the command including its generated UUID. The example 
 - Omit `linkId` for the caller's own stock. A seller supplies an active `linkId` for all partner reads, including QR labels. After supplier acceptance the item leaves the seller's current list and its shared history remains under the active link.
 - Balances separate location, holder, type, return policy, condition and lifecycle. For transit the site identifies the shop. Lost and written-off rows retain recorded quantities. Use `available` for dispatch and `outstanding` for returns. Disputed quantities are part of the outstanding balance.
 
+## Offline sync and conflict review
+
+Send `POST /api/v1/inventory/sync` after reconnecting. Use the current employee session. Keep a stable device UUID and assign a different operation UUID to each intention at capture time. Preserve both IDs and the original command across retries. The device ID identifies the source of an observation and grants no permissions.
+
+```json
+{
+  "deviceId": "149775db-6177-4c69-9980-9c2b08d2c224",
+  "operations": [
+    {
+      "observedAt": "2026-12-23T09:00:00+05:00",
+      "command": {
+        "operationId": "74aa4dbe-56e8-4175-b61d-2ad1489380d8",
+        "action": "TRANSFER",
+        "itemId": "43f7e205-90ab-45a6-93a8-9456c25b4702",
+        "version": 7,
+        "siteId": "c1765478-3f41-4bd6-aed8-5beed8adb6f3"
+      }
+    }
+  ]
+}
+```
+
+Use 1–20 observations with an explicit time zone. The BFF validates the request before forwarding it. A malformed body returns 400. Sign in again after 401. Inventory processes valid batches in array order, with one transaction per command. Read each entry of `results` even when HTTP returns 200.
+
+| Status     | Client action                                                                                                                                      |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APPLIED`  | Store the movement and resulting version. A repeated command returns the original result.                                                          |
+| `CONFLICT` | Keep the conflict ID. An incompatible version or state needs review.                                                                               |
+| `REJECTED` | Inspect `reasonCode`. Use a new ID for a corrected intention. An ID reused with another payload or author yields `ID_REUSED`.                      |
+| `RETRY`    | Keep the command queued. Retry `UNAVAILABLE` later. For `PREVIOUS_FAILED`, reconcile the earlier step on that item before sending higher versions. |
+
+If a response is lost, use `GET /inventory/operations/{operationId}` or resend the original batch under the same account. Operators can query their own receipts. Administrators and auditors can query receipts in their organization. Missing records and inaccessible results return 404. Validation and permission errors can occur before a receipt is created. A single `POST /inventory/movements` still returns 409 for a state or version conflict. Look up its operation ID to get the conflict ID.
+
+### Reviewing two offline transfers
+
+If two operators submit different transfers from version 7, the first valid transfer advances the item to version 8. The second returns `STALE_VERSION` with the actual version and a conflict ID. Its original command remains available.
+
+1. An administrator or auditor lists `GET /inventory/conflicts?state=OPEN&page=1&limit=20`. Filter by `itemId` or use `state=RESOLVED` for reviewed cases.
+2. Read `GET /inventory/conflicts/{conflictId}` for the command, actor, timestamps, state at the conflict and any decision. Read the current item separately before reapplying.
+3. As an administrator, send `POST /inventory/conflicts/{conflictId}/resolve` with one of the following bodies.
+
+```json
+{
+  "decision": "DISMISS",
+  "reason": "Warehouse staff confirmed the first transfer."
+}
+```
+
+```json
+{
+  "decision": "REAPPLY",
+  "reviewedVersion": 8,
+  "reason": "The crate was moved again after receipt."
+}
+```
+
+Reapplication checks the current permissions, version and movement rules. Success records a new movement under `appliedOperationId`. A failed attempt leaves the case open. The original receipt remains `CONFLICT`. Repeating the same decision as the same administrator returns the saved decision. A different decision returns 409.
+
+## Commerce
+
+Use `/commerce/links/{linkId}` as the base path under `/api/v1`. Both organizations need an active link. Auditors can read. Admins and operators can place orders for a shared site. Replace the example IDs with your own.
+
+The supplier admin publishes terms with `POST /contracts`. Use `expectedVersion: 0` for the first publication. Subsequent publications require the latest version and replace the full catalog. Amounts are integer tiyn (KZT). Only returnable containers require `depositMinor` and `returnDays`. Omit both fields for other entries.
+
+```json
+{
+  "operationId": "86af9d11-7a27-4884-a2a9-905184578791",
+  "expectedVersion": 0,
+  "terms": "Return reusable crates to the supplier within 14 days of receipt.",
+  "catalog": [
+    {
+      "entryId": "b2550b83-02ca-4c99-ae28-291a831a8a74",
+      "kind": "products",
+      "unitPriceMinor": 85000
+    },
+    {
+      "entryId": "30003fab-b585-484b-a857-20f6bd579cae",
+      "kind": "container-types",
+      "unitPriceMinor": 0,
+      "returnDays": 14,
+      "depositMinor": 100000
+    }
+  ]
+}
+```
+
+Read the latest terms with `GET /contracts` or a specific publication with `GET /contracts?version=1`. Send `POST /orders` against the latest version. An order keeps that version, even after a new publication. A pickup can be a separate order containing only `PICKUP` lines for returnable packaging. Catalogs and orders each allow up to 40 entries.
+
+```json
+{
+  "operationId": "816f6040-28a7-445e-82c0-76c17947075c",
+  "siteId": "3a395aa9-ee2c-4010-9c98-a0606c7e878d",
+  "contractVersion": 1,
+  "windowStart": "2027-01-15T09:00:00+05:00",
+  "windowEnd": "2027-01-15T11:00:00+05:00",
+  "lines": [
+    {
+      "entryId": "b2550b83-02ca-4c99-ae28-291a831a8a74",
+      "direction": "DELIVERY",
+      "quantity": 24
+    },
+    {
+      "entryId": "30003fab-b585-484b-a857-20f6bd579cae",
+      "direction": "DELIVERY",
+      "quantity": 2
+    },
+    {
+      "entryId": "30003fab-b585-484b-a857-20f6bd579cae",
+      "direction": "PICKUP",
+      "quantity": 1
+    }
+  ]
+}
+```
+
+Use the returned `orderId` for `POST /orders/{orderId}/actions`. Each action needs a fresh UUID `operationId` and the order's current `version`. The supplier confirms the request first.
+
+```json
+{
+  "operationId": "01044a70-cc9c-431d-a2bf-0db68c8c28f5",
+  "version": 1,
+  "action": "CONFIRM"
+}
+```
+
+| Action                  | Additional fields and permissions                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `FULFILL` for goods     | The seller sends the product `lineId` and a positive integer `quantity`. Accepting 18 of 24 leaves 6 open.                                                   |
+| `FULFILL` for packaging | Send `lineId` and `receiptIds` with 1–100 Inventory operation UUIDs. The seller links `RECEIVE` for delivery. The supplier links `ACCEPT_RETURN` for pickup. |
+| `CANCEL`                | Include a `reason`. The seller can withdraw its own pending request. The supplier can cancel any open order. Recorded handovers remain in history.           |
+
+Only matching receipts recorded from confirmation onward count. Each receipt applies once, in full. The return deadline starts at the Inventory receipt time and uses 24-hour days. Orders move from `REQUESTED` to `CONFIRMED`, then `PARTIAL` or `COMPLETED`. Completed and cancelled orders are closed. Orders do not automatically reserve stock or charge deposits.
+
+Use `GET /orders` with optional `siteId` and `state`, `GET /orders/{orderId}` for details and `GET /orders/{orderId}/events` for history. Lists accept `page` and `limit` (defaults 1 and 20, maximum 100 rows).
+
+Retry an uncertain write with the same user, operation ID and payload to recover the saved response. A reused key with different data, stale version, duplicate receipt or excessive quantity returns 409. A forbidden action returns 403. Unavailable partner data returns 404.
+
 ## Email verification, recovery and 2FA
 
 With `AUTH_REQUIRE_EMAIL_VERIFICATION=true`, registration returns `verificationRequired: true` until the email is confirmed. The frontend reads the token from its email link fragment and sends `{ token }` to `POST /auth/email-confirmation`. The user then signs in. To request a new link, send `{ email }` to `POST /auth/email-confirmation/request`.
