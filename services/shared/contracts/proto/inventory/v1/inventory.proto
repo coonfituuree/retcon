@@ -8,7 +8,82 @@ service InventoryService {
   rpc ListItems (Query) returns (Items);
   rpc ListMovements (Query) returns (Movements);
   rpc Balances (Query) returns (BalancesPage);
+  rpc SyncBatch (SyncRequest) returns (SyncResponse);
+  rpc GetOperation (OperationKey) returns (OperationResult);
+  rpc ListConflicts (ConflictQuery) returns (ConflictPage);
+  rpc GetConflict (ConflictKey) returns (ConflictDetail);
+  rpc ResolveConflict (ResolveRequest) returns (Resolution);
   rpc Check (HealthRequest) returns (HealthReply);
+}
+
+message SyncRequest {
+  string device_id = 1;
+  repeated Observation operations = 2;
+}
+message Observation {
+  string observed_at = 1;
+  Command command = 2;
+}
+message SyncResponse { repeated OperationResult results = 1; }
+message OperationKey { string operation_id = 1; }
+message OperationResult {
+  string operation_id = 1;
+  string status = 2;
+  optional string recorded_at = 3;
+  optional string reason_code = 4;
+  optional string conflict_id = 5;
+  optional uint32 resulting_version = 6;
+  optional uint32 actual_version = 7;
+  optional Movement movement = 8;
+}
+message ConflictKey { string conflict_id = 1; }
+message ConflictQuery {
+  string state = 1;
+  uint32 page = 2;
+  uint32 limit = 3;
+  optional string item_id = 4;
+}
+message ConflictSummary {
+  string conflict_id = 1;
+  string operation_id = 2;
+  string item_id = 3;
+  string action = 4;
+  string actor_id = 5;
+  uint32 expected_version = 6;
+  uint32 actual_version = 7;
+  string reason_code = 8;
+  string recorded_at = 9;
+  string state = 10;
+}
+message ConflictPage {
+  repeated ConflictSummary items = 1;
+  uint32 total = 2;
+  uint32 page = 3;
+  uint32 limit = 4;
+}
+message ConflictDetail {
+  ConflictSummary summary = 1;
+  Command command = 2;
+  Item actual = 3;
+  string received_at = 4;
+  optional string device_id = 5;
+  optional string observed_at = 6;
+  optional Resolution resolution = 7;
+}
+message ResolveRequest {
+  string conflict_id = 1;
+  string decision = 2;
+  string reason = 3;
+  optional uint32 reviewed_version = 4;
+}
+message Resolution {
+  string conflict_id = 1;
+  string decision = 2;
+  string reason = 3;
+  optional uint32 reviewed_version = 4;
+  string resolved_by = 5;
+  string resolved_at = 6;
+  optional string applied_operation_id = 7;
 }
 
 message HealthRequest {}

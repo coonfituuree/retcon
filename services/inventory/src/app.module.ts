@@ -12,6 +12,8 @@ import {
   readRpcKey,
 } from '@retcon/platform';
 import { InitialInventory1797897600000 } from './database/migrations/1797897600000-initial-inventory';
+import { InventorySync1797984000000 } from './database/migrations/1797984000000-inventory-sync';
+import { SyncService } from './sync/sync.service';
 import { InventoryController } from './inventory.controller';
 import { InventoryQueries } from './inventory-queries.service';
 import { InventoryService } from './inventory.service';
@@ -50,7 +52,7 @@ function configuration() {
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         ...createTypeOrmOptions(config),
-        migrations: [InitialInventory1797897600000],
+        migrations: [InitialInventory1797897600000, InventorySync1797984000000],
       }),
       dataSourceFactory: (options) => initializeDatabase('inventory', options),
     }),
@@ -71,6 +73,6 @@ function configuration() {
     ]),
   ],
   controllers: [InventoryController],
-  providers: [DirectoryClient, InventoryService, InventoryQueries],
+  providers: [DirectoryClient, InventoryService, InventoryQueries, SyncService],
 })
 export class AppModule {}

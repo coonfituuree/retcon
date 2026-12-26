@@ -160,6 +160,64 @@ For actual retries retain the command including its generated UUID. The example 
 - Omit `linkId` for the caller's own stock. A seller supplies an active `linkId` for all partner reads, including QR labels. After supplier acceptance the item leaves the seller's current list and its shared history remains under the active link.
 - Balances separate location, holder, type, return policy, condition and lifecycle. For transit the site identifies the shop. Lost and written-off rows retain recorded quantities. Use `available` for dispatch and `outstanding` for returns. Disputed quantities are part of the outstanding balance.
 
+## Offline sync and conflict review
+
+Send `POST /api/v1/inventory/sync` after reconnecting. Use the current employee session. Keep a stable device UUID and assign a different operation UUID to each intention at capture time. Preserve both IDs and the original command across retries. The device ID identifies the source of an observation and grants no permissions.
+
+```json
+{
+  "deviceId": "149775db-6177-4c69-9980-9c2b08d2c224",
+  "operations": [
+    {
+      "observedAt": "2026-12-23T09:00:00+05:00",
+      "command": {
+        "operationId": "74aa4dbe-56e8-4175-b61d-2ad1489380d8",
+        "action": "TRANSFER",
+        "itemId": "43f7e205-90ab-45a6-93a8-9456c25b4702",
+        "version": 7,
+        "siteId": "c1765478-3f41-4bd6-aed8-5beed8adb6f3"
+      }
+    }
+  ]
+}
+```
+
+Use 1–20 observations with an explicit time zone. The BFF validates the request before forwarding it. A malformed body returns 400. Sign in again after 401. Inventory processes valid batches in array order, with one transaction per command. Read each entry of `results` even when HTTP returns 200.
+
+| Status     | Client action                                                                                                                                      |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APPLIED`  | Store the movement and resulting version. A repeated command returns the original result.                                                          |
+| `CONFLICT` | Keep the conflict ID. An incompatible version or state needs review.                                                                               |
+| `REJECTED` | Inspect `reasonCode`. Use a new ID for a corrected intention. An ID reused with another payload or author yields `ID_REUSED`.                      |
+| `RETRY`    | Keep the command queued. Retry `UNAVAILABLE` later. For `PREVIOUS_FAILED`, reconcile the earlier step on that item before sending higher versions. |
+
+If a response is lost, use `GET /inventory/operations/{operationId}` or resend the original batch under the same account. Operators can query their own receipts. Administrators and auditors can query receipts in their organization. Missing records and inaccessible results return 404. Validation and permission errors can occur before a receipt is created. A single `POST /inventory/movements` still returns 409 for a state or version conflict. Look up its operation ID to get the conflict ID.
+
+### Reviewing two offline transfers
+
+If two operators submit different transfers from version 7, the first valid transfer advances the item to version 8. The second returns `STALE_VERSION` with the actual version and a conflict ID. Its original command remains available.
+
+1. An administrator or auditor lists `GET /inventory/conflicts?state=OPEN&page=1&limit=20`. Filter by `itemId` or use `state=RESOLVED` for reviewed cases.
+2. Read `GET /inventory/conflicts/{conflictId}` for the command, actor, timestamps, state at the conflict and any decision. Read the current item separately before reapplying.
+3. As an administrator, send `POST /inventory/conflicts/{conflictId}/resolve` with one of the following bodies.
+
+```json
+{
+  "decision": "DISMISS",
+  "reason": "Warehouse staff confirmed the first transfer."
+}
+```
+
+```json
+{
+  "decision": "REAPPLY",
+  "reviewedVersion": 8,
+  "reason": "The crate was moved again after receipt."
+}
+```
+
+Reapplication checks the current permissions, version and movement rules. Success records a new movement under `appliedOperationId`. A failed attempt leaves the case open. The original receipt remains `CONFLICT`. Repeating the same decision as the same administrator returns the saved decision. A different decision returns 409.
+
 ## Email verification, recovery and 2FA
 
 With `AUTH_REQUIRE_EMAIL_VERIFICATION=true`, registration returns `verificationRequired: true` until the email is confirmed. The frontend reads the token from its email link fragment and sends `{ token }` to `POST /auth/email-confirmation`. The user then signs in. To request a new link, send `{ email }` to `POST /auth/email-confirmation/request`.

@@ -47,6 +47,12 @@ Registry checks the signed caller against both parties and the current link stat
 
 Inventory stores the latest state per owner and item in `inventory_items`. Each successful command appends a versioned snapshot to `inventory_movements` in the same TypeORM transaction. A row lock serializes edits. A separate transaction lock serializes retries by organization and operation ID. Registry confirms the permitted sites on partner requests. The shop sees only events for that link, with internal warehouse IDs, employee IDs and notes removed from history.
 
+### Synchronization
+
+Single movements and [offline uploads](../prototype/api.md#offline-sync-and-conflict-review) use the same transaction. `inventory_operations` records the first normalized command and result for an organization and operation ID. The server records device observation time, receipt time and posting time separately. Item versions determine ordering. Migration backfills receipts for earlier movements using their posting times.
+
+A conflicting operation stores the observed server state without changing the item. An administrator locks the conflict before adding a decision to `inventory_resolutions`. Reapplying the original command creates a new operation in the same transaction as the decision. A failed version check rolls back both changes. The first receipt and movement history remain intact.
+
 ## Decisions
 
 I choose NestJS for the requested TypeScript architecture, TypeORM and PostgreSQL for transactional relational data, bcrypt for passwords, and jsonwebtoken for RS256 signing and verification. I use ConfigService rather than a custom settings service, and class-validator rather than a separate validation framework.
@@ -55,7 +61,7 @@ I use Google OAuth for optional sign-in and SMTP for email challenges. PostgreSQ
 
 ## Project context and diagrams
 
-I distinguish the target product from the current executable components. Operators will capture business operations, administrators will manage access and review discrepancies, and auditors will inspect history. Inventory supports individual movements. Offline batches and reconciliation remain planned.
+I distinguish the target product from the current executable components. Operators will capture business operations, administrators will manage access and review discrepancies, and auditors will inspect history. Inventory supports individual movements, batch uploads and conflict review. Persistent device queues and financial reconciliation remain planned.
 
 ![Project context](../diagrams/context.svg)
 

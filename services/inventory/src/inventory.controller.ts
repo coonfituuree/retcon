@@ -4,8 +4,18 @@ import { Controller } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GrpcMethod, RpcException } from '@nestjs/microservices';
 import { inventoryGrpc } from '@retcon/contracts';
-import type { InventoryCommand, InventoryQuery, ItemKey } from '@retcon/contracts';
+import type {
+  InventoryCommand,
+  InventoryQuery,
+  ItemKey,
+  OperationKey,
+  SyncRequest,
+  ConflictKey,
+  ConflictQuery,
+  ResolveRequest,
+} from '@retcon/contracts';
 import { verifyRpcActor } from '@retcon/platform';
+import { SyncService } from './sync/sync.service';
 import { InventoryService } from './inventory.service';
 import { InventoryQueries } from './inventory-queries.service';
 
@@ -15,6 +25,7 @@ export class InventoryController {
     private readonly config: ConfigService,
     private readonly service: InventoryService,
     private readonly queries: InventoryQueries,
+    private readonly sync: SyncService,
   ) {}
   private actor(metadata: Metadata) {
     const actor = verifyRpcActor(
@@ -37,6 +48,31 @@ export class InventoryController {
   @GrpcMethod(inventoryGrpc.service, 'Execute')
   public execute(command: InventoryCommand, metadata: Metadata) {
     return this.service.execute(this.actor(metadata), command);
+  }
+
+  @GrpcMethod(inventoryGrpc.service, 'SyncBatch')
+  public batch(input: SyncRequest, metadata: Metadata) {
+    return this.sync.batch(this.actor(metadata), input);
+  }
+
+  @GrpcMethod(inventoryGrpc.service, 'GetOperation')
+  public operation(input: OperationKey, metadata: Metadata) {
+    return this.sync.operation(this.actor(metadata), input.operationId);
+  }
+
+  @GrpcMethod(inventoryGrpc.service, 'ListConflicts')
+  public conflicts(input: ConflictQuery, metadata: Metadata) {
+    return this.sync.conflicts(this.actor(metadata), input);
+  }
+
+  @GrpcMethod(inventoryGrpc.service, 'GetConflict')
+  public conflict(input: ConflictKey, metadata: Metadata) {
+    return this.sync.conflict(this.actor(metadata), input.conflictId);
+  }
+
+  @GrpcMethod(inventoryGrpc.service, 'ResolveConflict')
+  public resolve(input: ResolveRequest, metadata: Metadata) {
+    return this.sync.resolve(this.actor(metadata), input);
   }
 
   @GrpcMethod(inventoryGrpc.service, 'GetItem')

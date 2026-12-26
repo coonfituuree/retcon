@@ -8,6 +8,7 @@ import { AuthSessionClient } from './auth-session.client';
 import { bffConfiguration } from './configuration';
 import { HealthController } from './health.controller';
 import { INVENTORY, InventoryClient } from './inventory/inventory.client';
+import { SyncController } from './inventory/sync.controller';
 import { InventoryController } from './inventory/inventory.controller';
 import { AUTH_GRPC_CLIENT, WorkspaceClient } from './workspace.client';
 import { REGISTRY_GRPC_CLIENT, RegistryClient } from './registry/registry.client';
@@ -71,6 +72,7 @@ import { WorkspaceController } from './workspace.controller';
     RegistryController,
     PartnerLinksController,
     InventoryController,
+    SyncController,
   ],
   providers: [AuthSessionClient, WorkspaceClient, RegistryClient, InventoryClient],
 })

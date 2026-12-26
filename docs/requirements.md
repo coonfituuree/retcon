@@ -22,15 +22,15 @@ The authorization guard resolves tenantId and role from the active user and orga
 
 ## Planned project requirements
 
-The Identity criteria above describe current code. I also define the following mandatory target capabilities; none is marked implemented.
+The status column tracks source availability. The [Inventory](prototype/api.md#inventory) and [synchronization](prototype/api.md#offline-sync-and-conflict-review) APIs still require runtime verification.
 
-| ID     | Target requirement                      | Acceptance criterion                                                                                  | Status  |
-| ------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------- |
-| FR-08  | Individual asset register and locations | An item has a stable identity, one current location and a reviewable registration fact.               | Planned |
-| FR-09  | Movement accounting                     | A permitted move changes the expected state once and records its origin, destination and author.      | Planned |
-| FR-10  | Offline operation capture               | An operation survives client restart without connectivity and retains its identifier for retries.     | Planned |
-| FR-11  | Retry-safe synchronization              | Repeated delivery produces one business effect; changed data under the same identifier is rejected.   | Planned |
-| FR-12  | Conflict detection and review           | Incompatible intentions remain visible; an authorized decision preserves the original and its reason. | Planned |
-| NFR-05 | Reproducible business evaluation        | The dataset, hardware, network conditions, baselines and measured outcomes are recorded.              | Planned |
+| ID     | Target requirement                      | Acceptance criterion                                                                                  | Status       |
+| ------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------ |
+| FR-08  | Individual asset register and locations | An item has a stable identity, one current location and a reviewable registration fact.               | Backend code |
+| FR-09  | Movement accounting                     | A permitted move changes the expected state once and records its origin, destination and author.      | Backend code |
+| FR-10  | Offline operation capture               | An operation survives client restart without connectivity and retains its identifier for retries.     | Planned      |
+| FR-11  | Retry-safe synchronization              | Repeated delivery produces one business effect; changed data under the same identifier is rejected.   | Backend code |
+| FR-12  | Conflict detection and review           | Incompatible intentions remain visible; an authorized decision preserves the original and its reason. | Backend code |
+| NFR-05 | Reproducible business evaluation        | The dataset, hardware, network conditions, baselines and measured outcomes are recorded.              | Planned      |
 
-I trace these target requirements to future implementation and evaluation tasks after creating their actual YouTrack cards. They do not add deferred services to the current workspace.
+FR-10 requires local persistence on a client device. A server receipt alone cannot establish that a device retained an operation across restarts.

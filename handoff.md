@@ -30,6 +30,7 @@
 - `services/registry/`, `services/bff/src/registry/`, `services/bff/src/partner-links/` — stages 1 and 2 of the [backend plan](docs/architecture/backend-roadmap.md).
 - `services/inventory/src/`, `services/bff/src/inventory/`, `services/shared/contracts/proto/inventory/` — created, stock operations and partner access. See [API examples](docs/prototype/api.md#inventory).
 - `services/.env.example`, `services/scripts/setup-local.mjs`, `services/compose.yaml`, `infra/nginx.conf` — modified, Inventory configuration and routing.
+- `services/inventory/src/sync/`, `services/inventory/src/database/migrations/`, `services/bff/src/inventory/`, `services/shared/contracts/` — [offline uploads and conflict review](docs/prototype/api.md#offline-sync-and-conflict-review). Client persistence remains planned.
 - `services/bff/test/workspace.test.mjs` — reference, access and deadline checks.
 - `frontend/` — Next.js account screens on `frontend-auth`. Follow `frontend/AGENTS.md` for Feature-Sliced Design. Use `src/features/auth` and `src/widgets/account-workspace` as examples.
 - `handoff.md` — created, continuation notes.
@@ -40,10 +41,10 @@
 
 ## Resume point
 
-- The `inventory` branch starts at `ec7d641` with Registry and partner links merged. Stage 3 source is in place. Build and runtime status unknown. Keep work on the backend, skip tests and leave Docker stopped.
+- The `offline-sync` branch starts at `1ce403b`. Stage 4 backend code is in place. Build and runtime behavior remain unverified. Stay on the backend, skip tests and leave Docker stopped.
 
 ## Next steps
 
-1. Extend Inventory command handling for stage 4 batches. Persist conflicts and their resolution without overwriting earlier movements.
+1. Start Commerce with versioned contract terms, order lines by destination and partial delivery and pickup quantities.
 2. Schedule the Auth registration and moderator workflow separately. Allow activation only after contact.
 3. Add orders, reconciliation, multi-stop tracking and the companion app. Verify the two-shop scenario across devices.
