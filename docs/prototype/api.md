@@ -297,6 +297,74 @@ Use `GET /orders` with optional `siteId` and `state`, `GET /orders/{orderId}` fo
 
 Retry an uncertain write with the same user, operation ID and payload to recover the saved response. A reused key with different data, stale version, duplicate receipt or excessive quantity returns 409. A forbidden action returns 403. Unavailable partner data returns 404.
 
+## Settlements
+
+Use `/settlements/links/{linkId}/sites/{siteId}/contracts/{contractVersion}` under `/api/v1`. Both partners can read an active shared site. Only the supplier's ADMIN can record financial actions. Values ending in `Minor` are integer strings in tiyn. For example, `"100000"` represents 1,000 KZT.
+
+### Read a statement
+
+`GET /statement?view=CHARGES&page=1&limit=20` returns totals for the full account and one page of details. The default view is `ENTRIES`. The maximum page size is 100.
+
+| View       | Contents                                                                                                                       |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `ENTRIES`  | Newest postings first. Deliveries include the Commerce operation, order, line, quantity and price.                             |
+| `CHARGES`  | Original amount, adjustments, paid amount and balance by charge ID. Products, packaging and compensation have separate totals. |
+| `PAYMENTS` | Payment IDs, references, purposes and available advances.                                                                      |
+| `DEPOSITS` | Order, line, container type, receipt, item, due date, inspection or loss evidence and balances per returnable container.       |
+
+Settlements imports each confirmed delivery portion from Commerce at the order's price when reading or posting. Only delivery receipts linked through `FULFILL` enter this account. Inventory acceptance ends the physical obligation even if the pickup order is still open. The first warehouse inspection releases a serviceable container's deposit. Quarantine, damage and loss keep funds on hold. `depositBalanceMinor` equals the allocated deposits still secured, held or refundable. Unallocated advances appear separately.
+
+### Record a payment
+
+Send `POST /entries` with a new UUID for each operation. Replace sample target IDs with IDs from the statement. This payment applies 1,000 KZT to a charge and leaves 200 KZT available.
+
+```json
+{
+  "operationId": "caba0112-3f28-4c75-8edd-1bdced7b3060",
+  "action": "PAYMENT",
+  "reference": "bank-in-2026-0042",
+  "purpose": "CHARGE",
+  "amountMinor": "120000",
+  "allocations": [
+    {
+      "targetId": "6974db30-d216-4396-b8f9-258689c64c68",
+      "amountMinor": "100000"
+    }
+  ]
+}
+```
+
+Use `purpose: "DEPOSIT"` with receipt IDs to fund individual deposits. Omit allocations to record an advance. Each list accepts up to 100 distinct targets. A charge can receive several payments.
+
+| Action         | Fields in addition to `operationId` and `action`                                                                                                      |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ALLOCATE`     | Supply the original `paymentId` and `allocations` of the same purpose.                                                                                |
+| `REFUND`       | Supply a transfer `reference` and `allocations` against released receipt IDs.                                                                         |
+| `COMPENSATION` | Use a damaged or lost receipt as `targetId`. Include the approved `amountMinor` and `reason`. Only one compensation charge can be posted per receipt. |
+| `OFFSET`       | Apply held funds to that receipt's compensation. Include the receipt `targetId`, `amountMinor` and agreement in `reason`.                             |
+| `RELEASE`      | Release the remaining deposit after a damage decision with receipt `targetId` and `reason`.                                                           |
+| `ADJUST`       | Supply a charge `targetId`, signed `amountMinor` and `reason`. The unpaid balance must stay nonnegative.                                              |
+
+### Record a refund
+
+After a confirmed transfer, record the amount returned. This endpoint does not send money.
+
+```json
+{
+  "operationId": "5a95b01b-637b-4ec3-8929-32a166c6de83",
+  "action": "REFUND",
+  "reference": "bank-out-2026-0017",
+  "allocations": [
+    {
+      "targetId": "a0397ebc-ed18-4aac-b97e-b0c6ab489dd5",
+      "amountMinor": "100000"
+    }
+  ]
+}
+```
+
+After a timeout, retry the identical request as the same user. Reusing an operation ID with changed details, reusing a transfer reference for the same supplier or exceeding a balance returns 409. Invalid fields return 400, unauthorized postings return 403 and unavailable accounts or targets return 404.
+
 ## Email verification, recovery and 2FA
 
 With `AUTH_REQUIRE_EMAIL_VERIFICATION=true`, registration returns `verificationRequired: true` until the email is confirmed. The frontend reads the token from its email link fragment and sends `{ token }` to `POST /auth/email-confirmation`. The user then signs in. To request a new link, send `{ email }` to `POST /auth/email-confirmation/request`.

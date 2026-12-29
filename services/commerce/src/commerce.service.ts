@@ -4,6 +4,9 @@ import { Injectable } from '@nestjs/common';
 import { orderStates } from '@retcon/contracts';
 import type {
   AppliedReceipt,
+  BillingBatch,
+  BillingRequest,
+  BillingDelivery,
   CommerceOrder,
   CommercePage,
   ContractKey,
@@ -52,7 +55,7 @@ export class CommerceService {
 
   public async check() {
     await this.db.query(
-      'SELECT 1 FROM commerce_orders, commerce_contracts, commerce_commands, commerce_receipts LIMIT 0',
+      'SELECT 1 FROM commerce_orders, commerce_contracts, commerce_commands, commerce_receipts, commerce_billing_outbox LIMIT 0',
     );
     return { ready: true };
   }
@@ -98,6 +101,19 @@ export class CommerceService {
             event ?? null,
           ],
         );
+        if (
+          event?.action === 'FULFILL' &&
+          'lines' in value &&
+          value.lines.some((line) => line.lineId === event.lineId && line.direction === 'DELIVERY')
+        ) {
+          // Allocate positions in commit order for each link, even across concurrent orders.
+          await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1,2))', [linkId]);
+          await tx.query(
+            `INSERT INTO commerce_billing_outbox
+           (link_id,site_id,contract_version,tenant_id,operation_id) VALUES($1,$2,$3,$4,$5)`,
+            [linkId, value.siteId, value.contractVersion, actor.tenantId, operationId],
+          );
+        }
         if (event?.receipts.length) {
           await tx.query(
             `INSERT INTO commerce_receipts(tenant_id,receipt_id,link_id,order_id,line_id,version)
@@ -339,6 +355,57 @@ export class CommerceService {
     event.quantity = quantity;
     event.at = now();
     order.state = order.lines.every((row) => row.remaining === 0) ? 'COMPLETED' : 'PARTIAL';
+  }
+
+  public async billing(actor: WorkspacePrincipal, q: BillingRequest): Promise<BillingBatch> {
+    const linkId = id(q.linkId),
+      siteId = id(q.siteId);
+    numberIn(q.contractVersion, 1, 2147483647);
+    check(/^(0|[1-9][0-9]{0,18})$/.test(q.after) && BigInt(q.after) <= 9223372036854775807n);
+    const scope = await this.sources.scope(actor, linkId);
+    site(scope, siteId);
+    const [exists] = await this.db.query<{ version: number }[]>(
+      'SELECT version FROM commerce_contracts WHERE link_id=$1 AND version=$2',
+      [linkId, q.contractVersion],
+    );
+    if (!exists) missing();
+    const rows = await this.db.query<
+      { position: string; result: CommerceOrder; event: OrderEvent }[]
+    >(
+      `
+     SELECT o.position::text AS position,c.result,c.event FROM commerce_billing_outbox o
+     JOIN commerce_commands c USING(tenant_id,operation_id)
+     WHERE o.link_id=$1 AND o.site_id=$2 AND o.contract_version=$3 AND o.position>$4
+     ORDER BY o.position LIMIT 21`,
+      [linkId, siteId, q.contractVersion, q.after],
+    );
+    const deliveries = rows.slice(0, 20).map(({ position, result, event }): BillingDelivery => {
+      const line = result.lines.find((l) => l.lineId === event.lineId);
+      if (!line || !event.quantity || line.direction !== 'DELIVERY')
+        conflict('Invalid billing event');
+      const { entry } = line;
+      return {
+        position,
+        operationId: event.operationId,
+        orderId: result.orderId,
+        lineId: line.lineId,
+        at: event.at,
+        entryId: line.entryId,
+        category: entry.kind === 'products' ? 'PRODUCT' : 'PACKAGING',
+        quantity: event.quantity,
+        unitPriceMinor: String(entry.unitPriceMinor),
+        depositMinor: entry.depositMinor?.toString(),
+        receipts: event.receipts
+          .filter((r) => r.returnPolicy === 'RETURNABLE')
+          .map((r) => ({ receiptId: r.operationId, itemId: r.itemId, dueAt: r.dueAt! })),
+      };
+    });
+    return {
+      supplierId: scope.link.supplierId,
+      sellerId: scope.link.sellerId,
+      deliveries,
+      more: rows.length > 20,
+    };
   }
 
   public async orders(

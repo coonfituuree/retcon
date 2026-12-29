@@ -84,6 +84,7 @@ export class DirectoryClient implements OnModuleInit {
       throw new RpcException({ code: status.NOT_FOUND, message: 'Partner scope unavailable' });
     return {
       ownerId: link.supplierId,
+      sellerId: link.sellerId,
       seller: link.sellerId === actor.tenantId,
       siteIds: sites.map((site) => site.id),
     };

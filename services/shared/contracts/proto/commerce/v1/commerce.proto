@@ -10,6 +10,7 @@ service CommerceService {
   rpc GetOrder (OrderKey) returns (Order);
   rpc ListOrders (OrderQuery) returns (OrderPage);
   rpc ListOrderEvents (EventQuery) returns (EventPage);
+  rpc GetBillingBatch (BillingRequest) returns (BillingBatch);
   rpc Check (HealthRequest) returns (HealthReply);
 }
 
@@ -163,4 +164,38 @@ message EventPage {
   uint32 total = 2;
   uint32 page = 3;
   uint32 limit = 4;
+}
+
+message BillingRequest {
+  string link_id = 1;
+  string site_id = 2;
+  uint32 contract_version = 3;
+  string after = 4;
+}
+
+message BillingDelivery {
+  string position = 1;
+  string operation_id = 2;
+  string order_id = 3;
+  string line_id = 4;
+  string at = 5;
+  string entry_id = 6;
+  string category = 7;
+  uint32 quantity = 8;
+  string unit_price_minor = 9;
+  optional string deposit_minor = 10;
+  repeated BillingReceipt receipts = 11;
+}
+
+message BillingReceipt {
+  string receipt_id = 1;
+  string item_id = 2;
+  string due_at = 3;
+}
+
+message BillingBatch {
+  string supplier_id = 1;
+  string seller_id = 2;
+  repeated BillingDelivery deliveries = 3;
+  bool more = 4;
 }

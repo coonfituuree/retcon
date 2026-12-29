@@ -4,7 +4,7 @@ The supplier sends goods to several shops on one trip. Each shop sees its own de
 
 Auth owns identity and sessions. The BFF authenticates each request and passes signed context to the service that owns the data. Web and mobile clients share the HTTP API. Each stage adds the necessary internal gRPC contracts, migrations, configuration and public endpoints.
 
-The HTTP API covers [directories](../prototype/api.md#registry), [partner invitations](../prototype/api.md#partner-links) and [inventory](../prototype/api.md#inventory). [Stage 4](../prototype/api.md#offline-sync-and-conflict-review) adds the server side of batch synchronization and conflict review. [Stage 5](../prototype/api.md#commerce) adds contract versions, orders, partial handovers and pickup requests. Stage 6 covers settlements. Company activation is a separate Auth change.
+The HTTP API covers [directories](../prototype/api.md#registry), [partner invitations](../prototype/api.md#partner-links) and [inventory](../prototype/api.md#inventory). [Stage 4](../prototype/api.md#offline-sync-and-conflict-review) adds the server side of batch synchronization and conflict review. [Stage 5](../prototype/api.md#commerce) adds contract versions, orders, partial handovers and pickup requests. [Stage 6](../prototype/api.md#settlements) adds payments, deposits and statements. Stage 7 covers logistics. Company activation is a separate Auth change.
 
 ## Delivery order
 
@@ -30,6 +30,6 @@ Keep moderation separate from a company's ADMIN role. Record who reviewed the re
 ## Decisions for the first scenario
 
 - A counterparty is a local record. Only an accepted link grants access to specific shared data. Employee roles and business relationships have separate scopes.
-- The example closes the return obligation at supplier acceptance. Confirm this point and any deposit rules before posting settlements.
-- Start durable event delivery when the first service needs to consume another service's changes. Write the event with the originating transaction and deduplicate by event ID on receipt.
+- Supplier acceptance closes the physical obligation. The first inspection releases serviceable deposits. Confirm these rules with the pilot company before operational use.
+- Commerce records deliveries transactionally. Settlements pulls them on demand and deduplicates by outbox position.
 - For the [diploma evaluation](../verification.md), compare online-only capture, last-write-wins and explicit conflict review. Record duplicate effects, unresolved conflicts and lost operations. Keep the original observations available for review.

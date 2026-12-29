@@ -3,9 +3,10 @@ import type { Metadata } from '@grpc/grpc-js';
 import { Controller } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GrpcMethod, RpcException } from '@nestjs/microservices';
-import { commerceGrpc } from '@retcon/contracts';
+import { billingContext, commerceGrpc } from '@retcon/contracts';
 import type {
   PublishContract,
+  BillingRequest,
   ContractKey,
   CreateOrder,
   OrderChange,
@@ -32,6 +33,19 @@ export class CommerceController {
       throw new RpcException({ code: status.UNAUTHENTICATED, message: 'Invalid commerce context' });
     return actor;
   }
+  @GrpcMethod(commerceGrpc.service, 'GetBillingBatch')
+  public billing(input: BillingRequest, metadata: Metadata) {
+    const key = this.config.get<Buffer>('settlementsKey');
+    const actor =
+      key && verifyRpcActor(metadata.get(billingContext.metadataKey), key, billingContext);
+    if (!actor)
+      throw new RpcException({
+        code: status.UNAUTHENTICATED,
+        message: 'Invalid settlements context',
+      });
+    return this.service.billing(actor, input);
+  }
+
   @GrpcMethod(commerceGrpc.service, 'Check')
   public check() {
     return this.service.check();

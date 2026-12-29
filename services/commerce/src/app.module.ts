@@ -11,6 +11,7 @@ import {
   readGrpcAddress,
   readRpcKey,
 } from '@retcon/platform';
+import { BillingOutbox1798502400000 } from './database/migrations/1798502400000-billing-outbox';
 import { InitialCommerce1798243200000 } from './database/migrations/1798243200000-initial-commerce';
 import { CommerceController } from './commerce.controller';
 import { CommerceService } from './commerce.service';
@@ -29,6 +30,10 @@ function configuration() {
   return {
     service: 'commerce',
     database: databaseSettings(url),
+    settlementsKey:
+      process.env.SETTLEMENTS_COMMERCE_RPC_SECRET === undefined
+        ? null
+        : readRpcKey('SETTLEMENTS_COMMERCE_RPC_SECRET'),
     commerceKey: readRpcKey('COMMERCE_RPC_SECRET'),
     inventory: {
       key: readRpcKey('COMMERCE_INVENTORY_RPC_SECRET'),
@@ -53,7 +58,7 @@ function configuration() {
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         ...createTypeOrmOptions(config),
-        migrations: [InitialCommerce1798243200000],
+        migrations: [InitialCommerce1798243200000, BillingOutbox1798502400000],
       }),
       dataSourceFactory: (options) => initializeDatabase('commerce', options),
     }),

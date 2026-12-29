@@ -1,14 +1,14 @@
 # My backend architecture
 
-This page describes the current executable architecture. The [future microservice architecture](../future/06-target-architecture.md) describes the planned services for settlements, logistics and tracking.
+This page describes the current executable architecture. The [future microservice architecture](../future/06-target-architecture.md) describes the planned services for logistics and tracking.
 
-Nginx exposes Auth and the BFF. Registry, Inventory and Commerce accept private gRPC calls from the BFF. Auth owns its PostgreSQL database and Redis session store. The public workspace read uses either a Redis-backed browser cookie or an RS256 Bearer JWT.
+Nginx exposes Auth and the BFF. Registry, Inventory, Commerce and Settlements accept private gRPC calls from the BFF. Auth owns its PostgreSQL database and Redis session store. The public workspace read uses either a Redis-backed browser cookie or an RS256 Bearer JWT.
 
 ```mermaid
 flowchart LR
   Client["HTTP client"] --> Gateway["Nginx :8080"]
   Gateway -->|Account HTTP| Auth["Auth :3001 HTTP / :50051 gRPC"]
-  Gateway -->|Workspace, directories, stock and orders| BFF["BFF :3002"]
+  Gateway -->|Workspace, directories, stock, orders and settlements| BFF["BFF :3002"]
   BFF -->|HTTP session check| Auth
   BFF -->|gRPC workspace and partner lookup| Auth
   BFF -->|gRPC directories and partner links| Registry["Registry :50052"]
@@ -17,6 +17,10 @@ flowchart LR
   BFF -->|gRPC contracts and orders| Commerce["Commerce :50054"]
   Commerce -->|gRPC sites and catalog| Registry
   Commerce -->|gRPC receipts| Inventory
+  BFF -->|gRPC statements and entries| Settlements["Settlements :50055"]
+  Settlements -->|gRPC confirmed deliveries| Commerce
+  Settlements -->|gRPC receipt status| Inventory
+  Settlements --> SettlementsDB[("Settlements PostgreSQL")]
   Commerce --> CommerceDB[("Commerce PostgreSQL")]
   Inventory --> InventoryDB[("Inventory PostgreSQL")]
   Registry --> RegistryDB[("Registry PostgreSQL")]
@@ -37,6 +41,7 @@ flowchart LR
 | BFF                 | HTTP workspace and directory API with signed gRPC context                             |
 | Inventory           | Item and lot state, reservations, QR identifiers, movements and outstanding returns   |
 | Commerce            | Contract versions, orders, partial handovers and pickup requests                      |
+| Settlements         | Charges, payment allocations, deposits, adjustments and statements                    |
 | Registry            | Organization-scoped counterparties, sites, products and packaging types               |
 | Shared contracts    | Roles, principal claims and the versioned Protobuf contract                           |
 
@@ -51,6 +56,10 @@ Registry owns `registry_entries`. Only administrators can edit records. A site c
 Registry checks the signed caller against both parties and the current link state on each read. Only the selected sites are shared. Revoking a link stops subsequent reads even if the caller keeps the same session. Expired invitations disappear from queries immediately. A replacement invitation marks the old row expired in the same transaction.
 
 [Commerce](../prototype/api.md#commerce) stores contract versions in `commerce_contracts` and orders in `commerce_orders`. Each order belongs to one partner link and site. The service locks the order, checks its version and saves the result and event in `commerce_commands` in one transaction. The unique key in `commerce_receipts` prevents applying a receiving organization's Inventory operation twice. Inventory owns physical balances.
+
+[Settlements](../prototype/api.md#settlements) groups entries by partner link, site and contract version. Commerce writes a pointer to each accepted delivery in `commerce_billing_outbox` in the same transaction as the order update. Settlements pulls batches on each statement or posting. A transaction lock serializes account updates. Each unique delivery position in `settlement_entries` records the financial effect and advances the cursor together.
+
+Inventory finds the acceptance and first inspection between the original receipt and the next dispatch. Settlements keeps the inspection evidence in `settlement_inspections` and refreshes unresolved receipts. It rebuilds balances from the journal with integer arithmetic. Transfers and refunds require manual confirmation. No payment provider is connected.
 
 Inventory stores the latest state per owner and item in `inventory_items`. Each successful command appends a versioned snapshot to `inventory_movements` in the same TypeORM transaction. A row lock serializes edits. A separate transaction lock serializes retries by organization and operation ID. Registry confirms the permitted sites on partner requests. The shop sees only events for that link, with internal warehouse IDs, employee IDs and notes removed from history.
 
@@ -68,7 +77,7 @@ I use Google OAuth for optional sign-in and SMTP for email challenges. PostgreSQ
 
 ## Project context and diagrams
 
-I distinguish the target product from the current executable components. Operators will capture business operations, administrators will manage access and review discrepancies, and auditors will inspect history. Inventory supports individual movements, batch uploads and conflict review. Persistent device queues and financial reconciliation remain planned.
+I distinguish the target product from the current executable components. Operators will capture business operations, administrators will manage access and review discrepancies, and auditors will inspect history. Inventory supports individual movements, batch uploads and conflict review. Persistent device queues and partner approval of reconciliation statements remain planned.
 
 ![Project context](../diagrams/context.svg)
 

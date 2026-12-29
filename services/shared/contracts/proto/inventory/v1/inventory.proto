@@ -14,6 +14,7 @@ service InventoryService {
   rpc GetConflict (ConflictKey) returns (ConflictDetail);
   rpc ResolveConflict (ResolveRequest) returns (Resolution);
   rpc GetCommerceReceipts (ReceiptQuery) returns (ReceiptList);
+  rpc GetReceiptStatuses (ReceiptQuery) returns (ReceiptStatuses);
   rpc Check (HealthRequest) returns (HealthReply);
 }
 
@@ -180,3 +181,13 @@ message Balance {
 message Items { repeated Item items = 1; uint32 total = 2; uint32 page = 3; uint32 limit = 4; }
 message Movements { repeated Movement items = 1; uint32 total = 2; uint32 page = 3; uint32 limit = 4; }
 message BalancesPage { repeated Balance items = 1; uint32 total = 2; uint32 page = 3; uint32 limit = 4; }
+
+message ReceiptStatus {
+  string receipt_id = 1;
+  string state = 2;
+  string evidence_id = 3;
+}
+
+message ReceiptStatuses {
+  repeated ReceiptStatus items = 1;
+}
