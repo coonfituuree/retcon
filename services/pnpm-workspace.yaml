@@ -4,6 +4,7 @@ packages:
   - registry
   - inventory
   - commerce
+  - settlements
   - shared/*
 injectWorkspacePackages: true
 syncInjectedDepsAfterScripts:

@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { maxReceipts } from '@retcon/contracts';
 import type {
   InventoryReceipt,
+  ReceiptStatus,
   ReceiptQuery,
   Balance,
   InventoryItem,
@@ -36,7 +37,7 @@ export class InventoryQueries {
     private readonly directory: DirectoryClient,
   ) {}
 
-  public async receipts(actor: WorkspacePrincipal, input: ReceiptQuery) {
+  private async receiptScope(actor: WorkspacePrincipal, input: ReceiptQuery) {
     const { linkId, siteId, operationIds } = input;
     if (
       !isUUID(linkId) ||
@@ -48,7 +49,57 @@ export class InventoryQueries {
     ) {
       fail(status.INVALID_ARGUMENT, 'Invalid receipt query');
     }
-    const scope = await this.directory.scope(actor, linkId, siteId);
+    return this.directory.scope(actor, linkId, siteId);
+  }
+
+  public async statuses(actor: WorkspacePrincipal, input: ReceiptQuery) {
+    const scope = await this.receiptScope(actor, input);
+    // Stop at the next dispatch. A later trip or repair cannot change the first inspection.
+    const items = await this.db.query<ReceiptStatus[]>(
+      `
+     SELECT r.operation_id AS "receiptId",
+       CASE WHEN inspected.operation_id IS NOT NULL THEN inspected.condition
+         WHEN accepted.operation_id IS NOT NULL THEN 'QUARANTINE'
+         WHEN loss.action='REPORT_LOSS' THEN 'LOST' ELSE 'OUTSTANDING' END AS state,
+       COALESCE(inspected.operation_id,accepted.operation_id,loss.operation_id,r.operation_id) AS "evidenceId"
+     FROM inventory_movements r
+     LEFT JOIN LATERAL (
+       SELECT version FROM inventory_movements m
+       WHERE m.owner_id=r.owner_id AND m.item_id=r.item_id AND m.version>r.version
+         AND m.movement->>'action'='DISPATCH' ORDER BY m.version LIMIT 1
+     ) next_trip ON true
+     LEFT JOIN LATERAL (
+       SELECT operation_id,version FROM inventory_movements m
+       WHERE m.owner_id=r.owner_id AND m.item_id=r.item_id AND m.version>r.version
+         AND (next_trip.version IS NULL OR m.version<next_trip.version)
+         AND m.link_id=r.link_id AND m.site_id=r.site_id AND m.movement->>'action'='ACCEPT_RETURN'
+       ORDER BY m.version LIMIT 1
+     ) accepted ON true
+     LEFT JOIN LATERAL (
+       SELECT operation_id,m.movement->'item'->>'condition' AS condition FROM inventory_movements m
+       WHERE m.owner_id=r.owner_id AND m.item_id=r.item_id AND m.version>accepted.version
+         AND (next_trip.version IS NULL OR m.version<next_trip.version)
+         AND m.movement->>'action'='INSPECT' ORDER BY m.version LIMIT 1
+     ) inspected ON true
+     LEFT JOIN LATERAL (
+       SELECT operation_id,m.movement->>'action' AS action FROM inventory_movements m
+       WHERE m.owner_id=r.owner_id AND m.item_id=r.item_id AND m.version>r.version
+         AND (next_trip.version IS NULL OR m.version<next_trip.version)
+         AND m.link_id=r.link_id AND m.movement->>'action' IN ('REPORT_LOSS','RECOVER')
+       ORDER BY m.version DESC LIMIT 1
+     ) loss ON true
+     WHERE r.owner_id=$1 AND r.actor_tenant_id=$2 AND r.link_id=$3 AND r.site_id=$4
+       AND r.operation_id=ANY($5::uuid[]) AND r.movement->>'action'='RECEIVE'
+       AND r.movement->'item'->>'returnPolicy'='RETURNABLE'`,
+      [scope.ownerId, scope.sellerId, input.linkId, input.siteId, input.operationIds],
+    );
+    if (items.length !== input.operationIds.length) missing();
+    return { items };
+  }
+
+  public async receipts(actor: WorkspacePrincipal, input: ReceiptQuery) {
+    const { linkId, siteId, operationIds } = input;
+    const scope = await this.receiptScope(actor, input);
     // The site column retains the original partner site even after a warehouse return.
     const items = await this.db.query<InventoryReceipt[]>(
       `

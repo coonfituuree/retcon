@@ -11,6 +11,7 @@ export * from './partner-links';
 export * from './inventory';
 export * from './sync';
 export * from './commerce';
+export * from './settlements';
 export class PrincipalDto {
   @IsUUID() sub!: string;
   @IsUUID() tenantId!: string;

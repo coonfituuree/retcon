@@ -2,6 +2,7 @@ import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import { AuthSessionClient } from './auth-session.client';
 import { CommerceClient } from './commerce/commerce.client';
+import { SettlementsClient } from './settlements/settlements.client';
 import { InventoryClient } from './inventory/inventory.client';
 import { RegistryClient } from './registry/registry.client';
 import { WorkspaceClient } from './workspace.client';
@@ -15,6 +16,7 @@ export class HealthController {
     private readonly registry: RegistryClient,
     private readonly inventory: InventoryClient,
     private readonly commerce: CommerceClient,
+    private readonly settlements: SettlementsClient,
   ) {}
 
   @Get('live')
@@ -31,6 +33,7 @@ export class HealthController {
         this.registry.readiness(),
         this.inventory.readiness(),
         this.commerce.readiness(),
+        this.settlements.readiness(),
       ]);
       return { status: 'ok', service: 'bff' };
     } catch {

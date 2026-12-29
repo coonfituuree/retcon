@@ -25,7 +25,7 @@ if (!existsSync(privatePath)) {
 if (!existsSync(envPath)) {
   const secret = () => randomBytes(24).toString('hex');
   let env = readFileSync(path.join(root, '.env.example'), 'utf8');
-  for (const name of ['auth', 'registry', 'inventory', 'commerce']) {
+  for (const name of ['auth', 'registry', 'inventory', 'commerce', 'settlements']) {
     const password = secret();
     env = env.replace(
       `${name.toUpperCase()}_DB_PASSWORD=replace-with-generated-secret`,
@@ -54,6 +54,15 @@ if (!existsSync(envPath)) {
     'replace-with-generated-commerce-inventory-secret',
     randomBytes(32).toString('hex'),
   );
+  env = env.replace('replace-with-generated-settlements-secret', randomBytes(32).toString('hex'));
+  env = env.replace(
+    'replace-with-generated-settlements-commerce-secret',
+    randomBytes(32).toString('hex'),
+  );
+  env = env.replace(
+    'replace-with-generated-settlements-inventory-secret',
+    randomBytes(32).toString('hex'),
+  );
   writeFileSync(envPath, env, { flag: 'wx', mode: 0o600 });
 }
 
@@ -63,6 +72,7 @@ const redisPassword = existing.REDIS_PASSWORD ?? randomBytes(24).toString('hex')
 const registryPassword = existing.REGISTRY_DB_PASSWORD ?? randomBytes(24).toString('hex');
 const inventoryPassword = existing.INVENTORY_DB_PASSWORD ?? randomBytes(24).toString('hex');
 const commercePassword = existing.COMMERCE_DB_PASSWORD ?? randomBytes(24).toString('hex');
+const settlementsPassword = existing.SETTLEMENTS_DB_PASSWORD ?? randomBytes(24).toString('hex');
 const additions = {
   INVENTORY_DB_PASSWORD: inventoryPassword,
   INVENTORY_DATABASE_URL: defaults.INVENTORY_DATABASE_URL.replace(
@@ -84,6 +94,17 @@ const additions = {
   COMMERCE_REGISTRY_RPC_SECRET: randomBytes(32).toString('hex'),
   COMMERCE_INVENTORY_GRPC_TARGET: defaults.COMMERCE_INVENTORY_GRPC_TARGET,
   COMMERCE_INVENTORY_RPC_SECRET: randomBytes(32).toString('hex'),
+  SETTLEMENTS_DB_PASSWORD: settlementsPassword,
+  SETTLEMENTS_DATABASE_URL: defaults.SETTLEMENTS_DATABASE_URL.replace(
+    'replace-with-generated-secret',
+    encodeURIComponent(settlementsPassword),
+  ),
+  SETTLEMENTS_GRPC_BIND: defaults.SETTLEMENTS_GRPC_BIND,
+  SETTLEMENTS_COMMERCE_GRPC_TARGET: defaults.SETTLEMENTS_COMMERCE_GRPC_TARGET,
+  SETTLEMENTS_RPC_SECRET: randomBytes(32).toString('hex'),
+  SETTLEMENTS_COMMERCE_RPC_SECRET: randomBytes(32).toString('hex'),
+  SETTLEMENTS_INVENTORY_GRPC_TARGET: defaults.SETTLEMENTS_INVENTORY_GRPC_TARGET,
+  SETTLEMENTS_INVENTORY_RPC_SECRET: randomBytes(32).toString('hex'),
   ...Object.fromEntries(
     Object.entries(defaults).filter(
       ([key]) =>

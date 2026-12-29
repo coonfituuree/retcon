@@ -2,13 +2,21 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import type { GrpcOptions } from '@nestjs/microservices';
-import { commerceGrpc, inventoryGrpc, registryGrpc, workspaceGrpc } from '@retcon/contracts';
+import {
+  settlementsGrpc,
+  commerceGrpc,
+  inventoryGrpc,
+  registryGrpc,
+  workspaceGrpc,
+} from '@retcon/contracts';
 import { HttpThrottlingModule } from '@retcon/platform';
 import { AuthSessionClient } from './auth-session.client';
 import { bffConfiguration } from './configuration';
 import { HealthController } from './health.controller';
 import { COMMERCE, CommerceClient } from './commerce/commerce.client';
+import { SETTLEMENTS, SettlementsClient } from './settlements/settlements.client';
 import { CommerceController } from './commerce/commerce.controller';
+import { SettlementsController } from './settlements/settlements.controller';
 import { INVENTORY, InventoryClient } from './inventory/inventory.client';
 import { SyncController } from './inventory/sync.controller';
 import { InventoryController } from './inventory/inventory.controller';
@@ -68,6 +76,19 @@ import { WorkspaceController } from './workspace.controller';
         }),
       },
       {
+        name: SETTLEMENTS,
+        inject: [ConfigService],
+        useFactory: (config: ConfigService): GrpcOptions => ({
+          transport: Transport.GRPC,
+          options: {
+            package: settlementsGrpc.package,
+            protoPath: settlementsGrpc.protoPath,
+            url: config.getOrThrow<string>('settlementsRpc.target'),
+            loader: { defaults: true },
+          },
+        }),
+      },
+      {
         name: AUTH_GRPC_CLIENT,
         inject: [ConfigService],
         useFactory: (config: ConfigService): GrpcOptions => ({
@@ -88,8 +109,16 @@ import { WorkspaceController } from './workspace.controller';
     PartnerLinksController,
     InventoryController,
     CommerceController,
+    SettlementsController,
     SyncController,
   ],
-  providers: [AuthSessionClient, WorkspaceClient, RegistryClient, InventoryClient, CommerceClient],
+  providers: [
+    AuthSessionClient,
+    WorkspaceClient,
+    RegistryClient,
+    InventoryClient,
+    CommerceClient,
+    SettlementsClient,
+  ],
 })
 export class AppModule {}

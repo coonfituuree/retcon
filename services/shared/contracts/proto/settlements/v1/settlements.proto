@@ -1,0 +1,142 @@
+syntax = "proto3";
+
+package retcon.settlements.v1;
+
+service SettlementsService {
+  rpc GetStatement (SettlementQuery) returns (Statement);
+  rpc PostEntry (SettlementCommand) returns (SettlementEntry);
+  rpc Check (HealthRequest) returns (HealthReply);
+}
+
+message HealthRequest {}
+message HealthReply { bool ready = 1; }
+
+message SettlementQuery {
+  string link_id = 1;
+  string site_id = 2;
+  uint32 contract_version = 3;
+  string view = 4;
+  uint32 page = 5;
+  uint32 limit = 6;
+}
+
+message Allocation {
+  string target_id = 1;
+  string amount_minor = 2;
+}
+
+message SettlementCommand {
+  string link_id = 1;
+  string site_id = 2;
+  uint32 contract_version = 3;
+  string operation_id = 4;
+  string action = 5;
+  optional string purpose = 6;
+  optional string amount_minor = 7;
+  optional string reference = 8;
+  optional string reason = 9;
+  optional string payment_id = 10;
+  optional string target_id = 11;
+  repeated Allocation allocations = 12;
+}
+
+message SettlementEntry {
+  string id = 1;
+  string posted_at = 2;
+  string operation_id = 3;
+  string action = 4;
+  optional string purpose = 5;
+  optional string amount_minor = 6;
+  optional string reference = 7;
+  optional string reason = 8;
+  optional string payment_id = 9;
+  optional string target_id = 10;
+  repeated Allocation allocations = 11;
+  optional string order_id = 12;
+  optional string line_id = 13;
+  optional string source_at = 14;
+  optional string entry_id = 15;
+  optional string category = 16;
+  optional uint32 quantity = 17;
+  optional string unit_price_minor = 18;
+  optional string rate_minor = 19;
+  repeated DepositBasis receipts = 20;
+  optional string evidence_id = 21;
+}
+
+message DepositBasis {
+  string receipt_id = 1;
+  string item_id = 2;
+  string due_at = 3;
+}
+
+message ChargeRow {
+  string id = 1;
+  string category = 2;
+  string amount_minor = 3;
+  string paid_minor = 4;
+  string due_minor = 5;
+  string adjustment_minor = 6;
+}
+
+message PaymentRow {
+  string id = 1;
+  string purpose = 2;
+  string reference = 3;
+  string amount_minor = 4;
+  string available_minor = 5;
+}
+
+message DepositRow {
+  string receipt_id = 1;
+  string item_id = 2;
+  string due_at = 3;
+  string state = 4;
+  string rate_minor = 5;
+  string received_minor = 6;
+  string refunded_minor = 7;
+  string offset_minor = 8;
+  string refundable_minor = 9;
+  string secured_minor = 10;
+  string held_minor = 11;
+  string pending_minor = 12;
+  string evidence_id = 13;
+  bool released = 14;
+  string order_id = 15;
+  string line_id = 16;
+  string type_id = 17;
+}
+
+message SettlementTotals {
+  string product_debt_minor = 1;
+  string packaging_debt_minor = 2;
+  string compensation_debt_minor = 3;
+  string charge_advance_minor = 4;
+  string deposit_advance_minor = 5;
+  string deposit_pending_minor = 6;
+  string deposit_received_minor = 7;
+  string deposit_secured_minor = 8;
+  string deposit_held_minor = 9;
+  string deposit_refundable_minor = 10;
+  string deposit_refunded_minor = 11;
+  string deposit_offset_minor = 12;
+  uint32 outstanding = 13;
+  uint32 returned = 14;
+  string deposit_balance_minor = 15;
+}
+
+message Statement {
+  string link_id = 1;
+  string site_id = 2;
+  uint32 contract_version = 3;
+  string currency = 4;
+  SettlementTotals totals = 5;
+  string view = 6;
+  uint32 page = 7;
+  uint32 limit = 8;
+  uint32 total = 9;
+  repeated SettlementEntry entries = 10;
+  repeated ChargeRow charges = 11;
+  repeated PaymentRow payments = 12;
+  repeated DepositRow deposits = 13;
+}

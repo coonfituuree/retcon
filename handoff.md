@@ -21,6 +21,7 @@
 - Recorded the product extension, delivery sequence and acceptance criteria FUT-29–32. Partner links have API support. Route planning and tracking remain planned.
 - Inventory has individual movements, QR labels, balances and replay protection. Runtime behavior remains unverified. Company registration with moderator review is planned only.
 - Commerce stores contract versions, orders and receipt allocations. Orders use one site and integer tiyn. Inventory records physical transfers.
+- Settlements records payments, deposit allocations, manual refunds and adjustments per site and contract version. Supplier admins post operations. Both parties can read statements.
 
 ## Workspace map
 
@@ -33,6 +34,7 @@
 - `services/.env.example`, `services/scripts/setup-local.mjs`, `services/compose.yaml`, `infra/nginx.conf` — service configuration and routing.
 - `services/commerce/src/`, `services/bff/src/commerce/`, `services/shared/contracts/proto/commerce/` — [contracts, orders and receipt allocation](docs/prototype/api.md#commerce).
 - `services/inventory/src/sync/`, `services/inventory/src/database/migrations/`, `services/bff/src/inventory/`, `services/shared/contracts/` — [offline uploads and conflict review](docs/prototype/api.md#offline-sync-and-conflict-review). Client persistence remains planned.
+- `services/settlements/src/`, `services/bff/src/settlements/` — [settlements API](docs/prototype/api.md#settlements). Commerce exposes delivery history and Inventory supplies inspection evidence.
 - `services/bff/test/workspace.test.mjs` — reference, access and deadline checks.
 - `frontend/` — Next.js account screens on `frontend-auth`. Follow `frontend/AGENTS.md` for Feature-Sliced Design. Use `src/features/auth` and `src/widgets/account-workspace` as examples.
 - `handoff.md` — created, continuation notes.
@@ -43,10 +45,10 @@
 
 ## Resume point
 
-- The `commerce` branch starts at `0b301a8` on `offline-sync`. Stage 5 backend code is in place. Build and runtime behavior remain unverified. Stay on the backend, skip tests and leave Docker stopped.
+- The `settlements` branch starts at `commerce-v0.1.0` (`cfd45eb`). Stage 6 backend code is in place. Build and runtime behavior remain unverified. Stay on the backend, skip tests and leave Docker stopped.
 
 ## Next steps
 
-1. Stage 6 is Settlements. Record deposits, payments and adjustments by contract. Deduplicate confirmed events and reconcile money separately from packaging balances.
+1. Stage 7 is Logistics. Assign drivers and vehicles, order stops, allocate each shop’s load and record delivery and pickup separately.
 2. Schedule the Auth registration and moderator workflow separately. Allow activation only after contact.
-3. Add logistics, multi-stop tracking and the companion app. Verify the two-shop scenario across devices.
+3. Add multi-stop tracking and the companion app. Verify the two-shop scenario across devices.
