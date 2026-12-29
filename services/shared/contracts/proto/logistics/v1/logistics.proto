@@ -1,0 +1,234 @@
+syntax = "proto3";
+
+package retcon.logistics.v1;
+
+service LogisticsService {
+  rpc SaveVehicle (VehicleWrite) returns (Vehicle);
+  rpc ListVehicles (FleetQuery) returns (FleetPage);
+  rpc PlanTrip (TripPlan) returns (Trip);
+  rpc ChangeTrip (TripAction) returns (Trip);
+  rpc GetTrip (TripKey) returns (Trip);
+  rpc ListTrips (TripQuery) returns (TripPage);
+  rpc TripHistoryLog (TripKey) returns (TripHistory);
+  rpc ListVisits (VisitQuery) returns (VisitPage);
+  rpc Check (HealthRequest) returns (HealthReply);
+}
+
+message HealthRequest {}
+message HealthReply { bool ready = 1; }
+
+message VehicleWrite {
+  string operation_id = 1;
+  optional string vehicle_id = 2;
+  optional uint32 version = 3;
+  string plate = 4;
+  uint32 capacity_grams = 5;
+  uint32 capacity_cm3 = 6;
+  bool active = 7;
+}
+
+message Vehicle {
+  string vehicle_id = 1;
+  uint32 version = 2;
+  string plate = 3;
+  uint32 capacity_grams = 4;
+  uint32 capacity_cm3 = 5;
+  bool active = 6;
+}
+
+message FleetQuery {
+  uint32 page = 1;
+  uint32 limit = 2;
+}
+
+message FleetPage {
+  repeated Vehicle items = 1;
+  uint32 page = 2;
+  uint32 limit = 3;
+  uint32 total = 4;
+}
+
+message CargoPlan {
+  string order_id = 1;
+  string line_id = 2;
+  uint32 planned = 3;
+  optional uint32 unit_grams = 4;
+  optional uint32 unit_cm3 = 5;
+}
+
+message StopPlan {
+  string link_id = 1;
+  string scheduled_at = 2;
+  repeated CargoPlan cargo = 3;
+}
+
+message TripPlan {
+  string operation_id = 1;
+  optional string trip_id = 2;
+  optional uint32 version = 3;
+  optional string reason = 4;
+  string vehicle_id = 5;
+  string driver_id = 6;
+  string starts_at = 7;
+  string ends_at = 8;
+  repeated StopPlan stops = 9;
+}
+
+message TripKey {
+  string trip_id = 1;
+}
+
+message ReportedQuantity {
+  string line_id = 1;
+  uint32 quantity = 2;
+}
+
+message AcceptanceKey {
+  string order_id = 1;
+  uint32 version = 2;
+}
+
+message TripAction {
+  string operation_id = 1;
+  string trip_id = 2;
+  uint32 version = 3;
+  string action = 4;
+  optional string stop_id = 5;
+  optional string reason = 6;
+  repeated ReportedQuantity quantities = 7;
+  repeated AcceptanceKey acceptances = 8;
+}
+
+message Cargo {
+  string order_id = 1;
+  string line_id = 2;
+  uint32 planned = 3;
+  optional uint32 unit_grams = 4;
+  optional uint32 unit_cm3 = 5;
+  uint32 order_version = 6;
+  string entry_id = 7;
+  string name = 8;
+  optional string unit = 9;
+  string direction = 10;
+  string kind = 11;
+  optional string return_policy = 12;
+  optional uint32 loaded = 13;
+  optional uint32 actual = 14;
+  optional uint32 accepted = 15;
+}
+
+message Payload {
+  double grams = 1;
+  double volume_cm3 = 2;
+  bool complete = 3;
+  bool overloaded = 4;
+}
+
+message TripStop {
+  string stop_id = 1;
+  string link_id = 2;
+  string seller_id = 3;
+  string site_id = 4;
+  string site_name = 5;
+  string address = 6;
+  string scheduled_at = 7;
+  string window_start = 8;
+  string window_end = 9;
+  string status = 10;
+  repeated Cargo cargo = 11;
+  optional string arrived_at = 12;
+  optional string reported_at = 13;
+  optional string reason = 14;
+  Payload after = 15;
+  optional string reconciled_at = 16;
+  repeated AcceptanceKey acceptances = 17;
+}
+
+message LoadTotal {
+  string entry_id = 1;
+  string name = 2;
+  string direction = 3;
+  uint32 planned = 4;
+  uint32 loaded = 5;
+  uint32 actual = 6;
+  uint32 accepted = 7;
+}
+
+message Trip {
+  string trip_id = 1;
+  uint32 version = 2;
+  string state = 3;
+  Vehicle vehicle = 4;
+  string driver_id = 5;
+  optional string driver_name = 6;
+  string starts_at = 7;
+  string ends_at = 8;
+  optional string departed_at = 9;
+  optional string closed_at = 10;
+  repeated TripStop stops = 11;
+  Payload initial = 12;
+  repeated LoadTotal totals = 13;
+}
+
+message TripQuery {
+  uint32 page = 1;
+  uint32 limit = 2;
+  optional string state = 3;
+  optional string driver_id = 4;
+}
+
+message TripSummary {
+  string trip_id = 1;
+  uint32 version = 2;
+  string state = 3;
+  string plate = 4;
+  string driver_id = 5;
+  string starts_at = 6;
+  string ends_at = 7;
+  uint32 stop_count = 8;
+}
+
+message TripPage {
+  repeated TripSummary items = 1;
+  uint32 page = 2;
+  uint32 limit = 3;
+  uint32 total = 4;
+}
+
+message TripEvent {
+  string operation_id = 1;
+  uint32 version = 2;
+  string action = 3;
+  string at = 4;
+  string actor_id = 5;
+  optional string reason = 6;
+  optional string stop_id = 7;
+}
+
+message TripHistory {
+  repeated TripEvent items = 1;
+}
+
+message VisitQuery {
+  string link_id = 1;
+  string order_id = 2;
+  uint32 page = 3;
+  uint32 limit = 4;
+}
+
+message Visit {
+  string scheduled_at = 1;
+  string site_id = 2;
+  string status = 3;
+  string plate = 4;
+  repeated Cargo cargo = 5;
+  optional string arrived_at = 6;
+  optional string reported_at = 7;
+}
+
+message VisitPage {
+  repeated Visit items = 1;
+  uint32 page = 2;
+  uint32 limit = 3;
+  uint32 total = 4;
+}

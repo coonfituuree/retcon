@@ -7,6 +7,9 @@ export function readRpcKey(
     | 'WORKSPACE_RPC_SECRET'
     | 'REGISTRY_RPC_SECRET'
     | 'INVENTORY_RPC_SECRET'
+    | 'LOGISTICS_RPC_SECRET'
+    | 'LOGISTICS_COMMERCE_RPC_SECRET'
+    | 'LOGISTICS_AUTH_RPC_SECRET'
     | 'SETTLEMENTS_RPC_SECRET'
     | 'SETTLEMENTS_COMMERCE_RPC_SECRET'
     | 'SETTLEMENTS_INVENTORY_RPC_SECRET'
@@ -29,6 +32,10 @@ export function readGrpcAddress(
     | 'REGISTRY_GRPC_BIND'
     | 'BFF_REGISTRY_GRPC_TARGET'
     | 'INVENTORY_GRPC_BIND'
+    | 'LOGISTICS_GRPC_BIND'
+    | 'BFF_LOGISTICS_GRPC_TARGET'
+    | 'LOGISTICS_COMMERCE_GRPC_TARGET'
+    | 'LOGISTICS_AUTH_GRPC_TARGET'
     | 'SETTLEMENTS_GRPC_BIND'
     | 'BFF_SETTLEMENTS_GRPC_TARGET'
     | 'SETTLEMENTS_COMMERCE_GRPC_TARGET'
@@ -50,7 +57,9 @@ export function readGrpcAddress(
           ? '127.0.0.1:50054'
           : name.includes('SETTLEMENTS')
             ? '127.0.0.1:50055'
-            : '127.0.0.1:50051');
+            : ['LOGISTICS_GRPC_BIND', 'BFF_LOGISTICS_GRPC_TARGET'].includes(name)
+              ? '127.0.0.1:50056'
+              : '127.0.0.1:50051');
   const match = /^(?:[a-z0-9.-]+|\[[0-9a-f:]+\]):([0-9]+)$/i.exec(address);
   const port = Number(match?.[1]);
   if (!match || port < 1 || port > 65_535) {

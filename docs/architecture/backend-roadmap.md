@@ -4,7 +4,7 @@ The supplier sends goods to several shops on one trip. Each shop sees its own de
 
 Auth owns identity and sessions. The BFF authenticates each request and passes signed context to the service that owns the data. Web and mobile clients share the HTTP API. Each stage adds the necessary internal gRPC contracts, migrations, configuration and public endpoints.
 
-The HTTP API covers [directories](../prototype/api.md#registry), [partner invitations](../prototype/api.md#partner-links) and [inventory](../prototype/api.md#inventory). [Stage 4](../prototype/api.md#offline-sync-and-conflict-review) adds the server side of batch synchronization and conflict review. [Stage 5](../prototype/api.md#commerce) adds contract versions, orders, partial handovers and pickup requests. [Stage 6](../prototype/api.md#settlements) adds payments, deposits and statements. Stage 7 covers logistics. Company activation is a separate Auth change.
+The HTTP API covers [directories](../prototype/api.md#registry), [partner invitations](../prototype/api.md#partner-links) and [inventory](../prototype/api.md#inventory). [Stage 4](../prototype/api.md#offline-sync-and-conflict-review) adds the server side of batch synchronization and conflict review. [Stage 5](../prototype/api.md#commerce) adds contract versions, orders, partial handovers and pickup requests. [Stage 6](../prototype/api.md#settlements) adds payments, deposits and statements. [Stage 7](../prototype/api.md#logistics) adds fleet management, ordered stops and cargo reconciliation. Stage 8 covers tracking. Company activation is a separate Auth change.
 
 ## Delivery order
 

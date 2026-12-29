@@ -10,7 +10,8 @@ function readTimeout(
     | 'BFF_AUTH_HTTP_TIMEOUT_MS'
     | 'BFF_GRPC_TIMEOUT_MS'
     | 'BFF_COMMERCE_TIMEOUT_MS'
-    | 'BFF_SETTLEMENTS_TIMEOUT_MS',
+    | 'BFF_SETTLEMENTS_TIMEOUT_MS'
+    | 'BFF_LOGISTICS_TIMEOUT_MS',
   fallback = 2000,
 ) {
   const timeout = Number(process.env[name] ?? fallback);
@@ -61,6 +62,12 @@ export function bffConfiguration() {
           ? null
           : readRpcKey('SETTLEMENTS_RPC_SECRET'),
       timeoutMs: readTimeout('BFF_SETTLEMENTS_TIMEOUT_MS', 10000),
+    },
+    logisticsRpc: {
+      target: readGrpcAddress('BFF_LOGISTICS_GRPC_TARGET'),
+      key:
+        process.env.LOGISTICS_RPC_SECRET === undefined ? null : readRpcKey('LOGISTICS_RPC_SECRET'),
+      timeoutMs: readTimeout('BFF_LOGISTICS_TIMEOUT_MS', 10000),
     },
     workspaceRpc: {
       target: readGrpcAddress('BFF_AUTH_GRPC_TARGET'),

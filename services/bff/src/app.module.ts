@@ -4,6 +4,7 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
 import type { GrpcOptions } from '@nestjs/microservices';
 import {
   settlementsGrpc,
+  logisticsGrpc,
   commerceGrpc,
   inventoryGrpc,
   registryGrpc,
@@ -15,8 +16,10 @@ import { bffConfiguration } from './configuration';
 import { HealthController } from './health.controller';
 import { COMMERCE, CommerceClient } from './commerce/commerce.client';
 import { SETTLEMENTS, SettlementsClient } from './settlements/settlements.client';
+import { LOGISTICS, LogisticsClient } from './logistics/logistics.client';
 import { CommerceController } from './commerce/commerce.controller';
 import { SettlementsController } from './settlements/settlements.controller';
+import { LogisticsController } from './logistics/logistics.controller';
 import { INVENTORY, InventoryClient } from './inventory/inventory.client';
 import { SyncController } from './inventory/sync.controller';
 import { InventoryController } from './inventory/inventory.controller';
@@ -89,6 +92,19 @@ import { WorkspaceController } from './workspace.controller';
         }),
       },
       {
+        name: LOGISTICS,
+        inject: [ConfigService],
+        useFactory: (config: ConfigService): GrpcOptions => ({
+          transport: Transport.GRPC,
+          options: {
+            package: logisticsGrpc.package,
+            protoPath: logisticsGrpc.protoPath,
+            url: config.getOrThrow<string>('logisticsRpc.target'),
+            loader: { defaults: true },
+          },
+        }),
+      },
+      {
         name: AUTH_GRPC_CLIENT,
         inject: [ConfigService],
         useFactory: (config: ConfigService): GrpcOptions => ({
@@ -110,6 +126,7 @@ import { WorkspaceController } from './workspace.controller';
     InventoryController,
     CommerceController,
     SettlementsController,
+    LogisticsController,
     SyncController,
   ],
   providers: [
@@ -119,6 +136,7 @@ import { WorkspaceController } from './workspace.controller';
     InventoryClient,
     CommerceClient,
     SettlementsClient,
+    LogisticsClient,
   ],
 })
 export class AppModule {}

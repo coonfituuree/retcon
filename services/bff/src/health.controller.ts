@@ -3,6 +3,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { AuthSessionClient } from './auth-session.client';
 import { CommerceClient } from './commerce/commerce.client';
 import { SettlementsClient } from './settlements/settlements.client';
+import { LogisticsClient } from './logistics/logistics.client';
 import { InventoryClient } from './inventory/inventory.client';
 import { RegistryClient } from './registry/registry.client';
 import { WorkspaceClient } from './workspace.client';
@@ -17,6 +18,7 @@ export class HealthController {
     private readonly inventory: InventoryClient,
     private readonly commerce: CommerceClient,
     private readonly settlements: SettlementsClient,
+    private readonly logistics: LogisticsClient,
   ) {}
 
   @Get('live')
@@ -34,6 +36,7 @@ export class HealthController {
         this.inventory.readiness(),
         this.commerce.readiness(),
         this.settlements.readiness(),
+        this.logistics.readiness(),
       ]);
       return { status: 'ok', service: 'bff' };
     } catch {
