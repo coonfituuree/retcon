@@ -5,6 +5,7 @@ packages:
   - inventory
   - commerce
   - settlements
+  - logistics
   - shared/*
 injectWorkspacePackages: true
 syncInjectedDepsAfterScripts:

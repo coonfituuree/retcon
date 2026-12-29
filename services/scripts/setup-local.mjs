@@ -25,7 +25,7 @@ if (!existsSync(privatePath)) {
 if (!existsSync(envPath)) {
   const secret = () => randomBytes(24).toString('hex');
   let env = readFileSync(path.join(root, '.env.example'), 'utf8');
-  for (const name of ['auth', 'registry', 'inventory', 'commerce', 'settlements']) {
+  for (const name of ['auth', 'registry', 'inventory', 'commerce', 'settlements', 'logistics']) {
     const password = secret();
     env = env.replace(
       `${name.toUpperCase()}_DB_PASSWORD=replace-with-generated-secret`,
@@ -63,6 +63,15 @@ if (!existsSync(envPath)) {
     'replace-with-generated-settlements-inventory-secret',
     randomBytes(32).toString('hex'),
   );
+  env = env.replace('replace-with-generated-logistics-secret', randomBytes(32).toString('hex'));
+  env = env.replace(
+    'replace-with-generated-logistics-commerce-secret',
+    randomBytes(32).toString('hex'),
+  );
+  env = env.replace(
+    'replace-with-generated-logistics-auth-secret',
+    randomBytes(32).toString('hex'),
+  );
   writeFileSync(envPath, env, { flag: 'wx', mode: 0o600 });
 }
 
@@ -73,6 +82,7 @@ const registryPassword = existing.REGISTRY_DB_PASSWORD ?? randomBytes(24).toStri
 const inventoryPassword = existing.INVENTORY_DB_PASSWORD ?? randomBytes(24).toString('hex');
 const commercePassword = existing.COMMERCE_DB_PASSWORD ?? randomBytes(24).toString('hex');
 const settlementsPassword = existing.SETTLEMENTS_DB_PASSWORD ?? randomBytes(24).toString('hex');
+const logisticsPassword = existing.LOGISTICS_DB_PASSWORD ?? randomBytes(24).toString('hex');
 const additions = {
   INVENTORY_DB_PASSWORD: inventoryPassword,
   INVENTORY_DATABASE_URL: defaults.INVENTORY_DATABASE_URL.replace(
@@ -105,6 +115,17 @@ const additions = {
   SETTLEMENTS_COMMERCE_RPC_SECRET: randomBytes(32).toString('hex'),
   SETTLEMENTS_INVENTORY_GRPC_TARGET: defaults.SETTLEMENTS_INVENTORY_GRPC_TARGET,
   SETTLEMENTS_INVENTORY_RPC_SECRET: randomBytes(32).toString('hex'),
+  LOGISTICS_DB_PASSWORD: logisticsPassword,
+  LOGISTICS_DATABASE_URL: defaults.LOGISTICS_DATABASE_URL.replace(
+    'replace-with-generated-secret',
+    encodeURIComponent(logisticsPassword),
+  ),
+  LOGISTICS_GRPC_BIND: defaults.LOGISTICS_GRPC_BIND,
+  LOGISTICS_COMMERCE_GRPC_TARGET: defaults.LOGISTICS_COMMERCE_GRPC_TARGET,
+  LOGISTICS_RPC_SECRET: randomBytes(32).toString('hex'),
+  LOGISTICS_COMMERCE_RPC_SECRET: randomBytes(32).toString('hex'),
+  LOGISTICS_AUTH_GRPC_TARGET: defaults.LOGISTICS_AUTH_GRPC_TARGET,
+  LOGISTICS_AUTH_RPC_SECRET: randomBytes(32).toString('hex'),
   ...Object.fromEntries(
     Object.entries(defaults).filter(
       ([key]) =>

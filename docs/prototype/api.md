@@ -365,6 +365,72 @@ After a confirmed transfer, record the amount returned. This endpoint does not s
 
 After a timeout, retry the identical request as the same user. Reusing an operation ID with changed details, reusing a transfer reference for the same supplier or exceeding a balance returns 409. Invalid fields return 400, unauthorized postings return 403 and unavailable accounts or targets return 404.
 
+## Logistics
+
+Use `/api/v1/logistics` with an Auth session. The supplier ADMIN dispatches trips. An active OPERATOR or ADMIN can drive. Operators see only their assigned published trips. Auditors can read fleet, trip and event history. Use a fresh UUID `operationId` for each write. Retry an uncertain write with the same actor and payload.
+
+### Plan a visit
+
+Register a vehicle with `POST /vehicles`. To update it, include its `vehicleId` and current `version`. Changes are locked while the vehicle is scheduled or in use.
+
+```json
+{
+  "operationId": "119eaf17-64e2-4166-a10d-0f73e8ce3550",
+  "plate": "123ABC02",
+  "capacityGrams": 1500000,
+  "capacityCm3": 9000000,
+  "active": true
+}
+```
+
+Create a draft with `POST /trips`. Replace the sample IDs with an active employee, vehicle and confirmed Commerce lines. Each stop combines lines for one partner and address. Use the order's `DELIVERY` and `PICKUP` lines for a combined visit.
+
+```json
+{
+  "operationId": "11591f03-923c-4f31-8d86-f6666012e0b6",
+  "vehicleId": "54fd6b64-ac89-49b3-aa0b-40c3e822bb07",
+  "driverId": "a7721be4-a9f3-419e-b034-484069199615",
+  "startsAt": "2027-01-15T08:00:00+05:00",
+  "endsAt": "2027-01-15T13:00:00+05:00",
+  "stops": [
+    {
+      "linkId": "4ae889b3-e393-4188-a966-5cd0ad467199",
+      "scheduledAt": "2027-01-15T09:30:00+05:00",
+      "cargo": [
+        {
+          "orderId": "d317ed99-f92e-4f88-b038-d41ae6388dba",
+          "lineId": "5d30fd02-bad7-49fe-9dff-679504dbdce1",
+          "planned": 24,
+          "unitGrams": 1100,
+          "unitCm3": 1400
+        }
+      ]
+    }
+  ]
+}
+```
+
+Order up to 20 stops chronologically inside the trip and order windows. Each trip allows 20 orders and 100 distinct lines. To change the plan before loading, resubmit the full plan with `tripId`, `version` and `reason`. Use the new stop IDs. Payloads show weight and volume at departure and after each stop. Missing measurements set `complete` to false. Known overloads block planning. A short delivery keeps the remainder aboard.
+
+### Execute and reconcile
+
+Send `POST /trips/{tripId}/actions` with `operationId`, current trip `version` and `action`. Each accepted action increments the version.
+
+| Action      | Caller and additional fields                                                                                                                                |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PLAN`      | ADMIN reserves the vehicle, driver and order lines.                                                                                                         |
+| `LOAD`      | Assigned driver supplies `quantities` with one `{lineId, quantity}` per outbound line. For a pickup-only trip use an empty list.                            |
+| `DEPART`    | Assigned driver starts the trip after loading.                                                                                                              |
+| `ARRIVE`    | Assigned driver supplies the next `stopId`.                                                                                                                 |
+| `REPORT`    | Assigned driver submits `stopId` and `quantities` for every line there. Use zero for a failed handover. Any short load or handover requires `reason`.       |
+| `FINISH`    | Assigned driver closes the trip after reporting all stops.                                                                                                  |
+| `CANCEL`    | ADMIN supplies a `reason`. Previous reports remain visible.                                                                                                 |
+| `RECONCILE` | ADMIN supplies `stopId` and `acceptances` with `{orderId, version}` from Commerce `FULFILL` events after departure. A short confirmation requires `reason`. |
+
+Inventory and Commerce confirmation remain separate from driver reports. Reconciliation can follow trip completion. A positive report reserves its order line until reconciliation. An acceptance counts once. A mismatch, stale version, overlapping assignment or duplicate reservation returns 409.
+
+Use `GET /vehicles`, `GET /trips?state=PLANNED`, `GET /trips/{tripId}` and `GET /trips/{tripId}/events` for dispatch. The seller uses `GET /links/{linkId}/orders/{orderId}/visits` to see just that order's cargo, vehicle plate, scheduled time and stop outcome. Lists of vehicles, trips and visits support `page` and `limit` (default 20, maximum 100).
+
 ## Email verification, recovery and 2FA
 
 With `AUTH_REQUIRE_EMAIL_VERIFICATION=true`, registration returns `verificationRequired: true` until the email is confirmed. The frontend reads the token from its email link fragment and sends `{ token }` to `POST /auth/email-confirmation`. The user then signs in. To request a new link, send `{ email }` to `POST /auth/email-confirmation/request`.

@@ -3,6 +3,7 @@ syntax = "proto3";
 package retcon.identity.v1;
 
 service WorkspaceService {
+  rpc ResolveDriver (DriverKey) returns (DriverInfo);
   rpc ResolvePartner (ResolvePartnerRequest) returns (PartnerOrganizations);
   rpc GetWorkspace (GetWorkspaceRequest) returns (Workspace);
 }
@@ -31,4 +32,10 @@ message WorkspaceMember {
 message WorkspaceOrganization {
   string id = 1;
   string name = 2;
+}
+
+message DriverKey { string driver_id = 1; }
+message DriverInfo {
+  string driver_id = 1;
+  optional string driver_name = 2;
 }

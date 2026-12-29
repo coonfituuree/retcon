@@ -30,6 +30,10 @@ function configuration() {
   return {
     service: 'commerce',
     database: databaseSettings(url),
+    logisticsKey:
+      process.env.LOGISTICS_COMMERCE_RPC_SECRET === undefined
+        ? null
+        : readRpcKey('LOGISTICS_COMMERCE_RPC_SECRET'),
     settlementsKey:
       process.env.SETTLEMENTS_COMMERCE_RPC_SECRET === undefined
         ? null

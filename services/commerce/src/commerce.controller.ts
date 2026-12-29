@@ -3,7 +3,7 @@ import type { Metadata } from '@grpc/grpc-js';
 import { Controller } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GrpcMethod, RpcException } from '@nestjs/microservices';
-import { billingContext, commerceGrpc } from '@retcon/contracts';
+import { logisticsCommerceContext, billingContext, commerceGrpc } from '@retcon/contracts';
 import type {
   PublishContract,
   BillingRequest,
@@ -71,9 +71,22 @@ export class CommerceController {
     return this.service.change(this.actor(metadata), input);
   }
 
+  private orderReader(metadata: Metadata) {
+    const values = metadata.get(logisticsCommerceContext.metadataKey);
+    if (!values.length) return this.actor(metadata);
+    const key = this.config.get<Buffer>('logisticsKey');
+    const actor = key && verifyRpcActor(values, key, logisticsCommerceContext);
+    if (!actor)
+      throw new RpcException({
+        code: status.UNAUTHENTICATED,
+        message: 'Invalid logistics context',
+      });
+    return actor;
+  }
+
   @GrpcMethod(commerceGrpc.service, 'GetOrder')
   public get(input: OrderKey, metadata: Metadata) {
-    return this.service.get(this.actor(metadata), input);
+    return this.service.get(this.orderReader(metadata), input);
   }
 
   @GrpcMethod(commerceGrpc.service, 'ListOrders')
@@ -83,6 +96,6 @@ export class CommerceController {
 
   @GrpcMethod(commerceGrpc.service, 'ListOrderEvents')
   public events(input: EventQuery, metadata: Metadata) {
-    return this.service.events(this.actor(metadata), input);
+    return this.service.events(this.orderReader(metadata), input);
   }
 }
