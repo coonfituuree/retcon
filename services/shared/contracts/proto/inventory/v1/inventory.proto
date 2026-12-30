@@ -3,6 +3,8 @@ syntax = "proto3";
 package retcon.inventory.v1;
 
 service InventoryService {
+  rpc GetStockFacts (SiteKey) returns (StockFacts);
+  rpc GetTransferFacts (OperationIds) returns (TransferFacts);
   rpc Execute (Command) returns (Movement);
   rpc GetItem (ItemKey) returns (Item);
   rpc ListItems (Query) returns (Items);
@@ -190,4 +192,55 @@ message ReceiptStatus {
 
 message ReceiptStatuses {
   repeated ReceiptStatus items = 1;
+}
+
+message StockFact {
+  string item_id = 1;
+  string type_id = 2;
+  string operation_id = 3;
+  string action = 4;
+  string at = 5;
+  uint32 version = 6;
+  uint32 quantity = 7;
+  string return_policy = 8;
+  uint32 outstanding = 9;
+  bool disputed = 10;
+  string holder = 11;
+  string lifecycle = 12;
+}
+
+message StockFacts {
+  string as_of = 1;
+  repeated StockFact items = 2;
+}
+
+message SiteKey {
+  string link_id = 1;
+  string site_id = 2;
+}
+
+message OperationIds {
+  repeated string operation_ids = 1;
+}
+
+message TransferFact {
+  string operation_id = 1;
+  string item_id = 2;
+  string site_id = 3;
+  uint32 version = 4;
+  optional string observed_at = 5;
+  string received_at = 6;
+  string status = 7;
+  optional string reason = 8;
+  optional string conflict_id = 9;
+  optional string decision = 10;
+  optional string resolved_at = 11;
+  optional string applied_operation_id = 12;
+  uint32 effects = 13;
+  optional string device_id = 14;
+}
+
+message TransferFacts {
+  string as_of = 1;
+  repeated TransferFact items = 2;
 }

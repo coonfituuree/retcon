@@ -37,9 +37,11 @@ My release tag follows actual acceptance; an unavailable Docker run remains an e
 
 ## Target-project evaluation
 
-After implementing the business workflow I compare it with B0, an online-only capture scenario without a local queue, and B1, a timestamp last-write-wins model without explicit conflict review. These are proposed control models, not existing benchmark implementations or claims about commercial systems.
+After implementing the business workflow I compare it with B0, an online-only capture scenario without a local queue, and B1, a timestamp last-write-wins model without explicit conflict review. The [comparison endpoint](prototype/api.md#synchronization-comparison) calculates both controls for warehouse transfers and retrieves the actual server records. It does not generate a workload or execute an experiment.
 
 I propose a synthetic dataset of 1,000 assets, three locations and two devices. I run normal delivery, ten repeats of the same operation, competing intentions from one initial state, client restart, and 60 seconds without network. I repeat each profile three times and record commit SHA, CPU/RAM, component versions, input data and network conditions.
+
+I save the original sample list in submission order with each run. I record attempts and connectivity on the client because the server deduplicates retries. I retain the response before and after conflict review. A missing server record requires investigation against the device log. I check device clock offsets before interpreting capture-to-receipt times.
 
 I measure retained intentions, duplicate business effects, identified conflicts, hidden intentions, capture response time and end-to-end reconciliation delay. Correctness targets are zero lost accepted intentions, one effect per valid repeated operation and all deliberately incompatible pairs remaining explainable. Latency thresholds require agreement before the experiment; I do not publish invented measurements.
 

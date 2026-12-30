@@ -1,0 +1,184 @@
+syntax = "proto3";
+
+package retcon.reporting.v1;
+
+service ReportingService {
+  rpc Containers (ReportPeriod) returns (ContainerReport);
+  rpc Statement (AccountPeriod) returns (AccountReport);
+  rpc HandoverAudit (HandoverKey) returns (AuditReport);
+  rpc CompareSync (ComparisonQuery) returns (ComparisonReport);
+  rpc Check (HealthRequest) returns (HealthReply);
+}
+
+message HealthRequest {}
+message HealthReply { bool ready = 1; }
+
+message HandoverKey {
+  string link_id = 1;
+  string order_id = 2;
+  uint32 fulfillment_version = 3;
+}
+
+message ReportPeriod {
+  string link_id = 1;
+  string site_id = 2;
+  string from = 3;
+  string to = 4;
+}
+
+message AccountPeriod {
+  string link_id = 1;
+  string site_id = 2;
+  string from = 3;
+  string to = 4;
+  uint32 contract_version = 5;
+}
+
+message ContainerRow {
+  string type_id = 1;
+  string return_policy = 2;
+  double opening = 3;
+  double received = 4;
+  double handed_over = 5;
+  double returned = 6;
+  double closing = 7;
+  uint32 disputed = 8;
+  uint32 returning = 9;
+  uint32 lost = 10;
+  uint32 over30_days = 11;
+  uint32 cycles = 12;
+  optional double mean_cycle_hours = 13;
+}
+
+message ContainerReport {
+  string link_id = 1;
+  string site_id = 2;
+  string from = 3;
+  string to = 4;
+  string as_of = 5;
+  repeated ContainerRow items = 6;
+  uint32 movement_count = 7;
+}
+
+message AccountBalance {
+  string product_debt_minor = 1;
+  string packaging_debt_minor = 2;
+  string compensation_debt_minor = 3;
+  string charge_advance_minor = 4;
+  string deposit_advance_minor = 5;
+  string deposit_balance_minor = 6;
+}
+
+message PostingSummary {
+  string action = 1;
+  optional string purpose = 2;
+  uint32 count = 3;
+  string amount_minor = 4;
+  string allocated_minor = 5;
+}
+
+message AgeBand {
+  uint32 min_days = 1;
+  uint32 count = 2;
+  string amount_minor = 3;
+}
+
+message AccountReport {
+  string link_id = 1;
+  string site_id = 2;
+  string from = 3;
+  string to = 4;
+  uint32 contract_version = 5;
+  string as_of = 6;
+  string currency = 7;
+  AccountBalance opening = 8;
+  AccountBalance closing = 9;
+  AccountBalance change = 10;
+  repeated PostingSummary activity = 11;
+  repeated AgeBand aging = 12;
+  uint32 late_postings = 13;
+}
+
+message AuditStep {
+  string at = 1;
+  string source = 2;
+  string action = 3;
+  string id = 4;
+  optional string item_id = 5;
+  optional uint32 version = 6;
+  optional uint32 quantity = 7;
+  optional string amount_minor = 8;
+  optional string note = 9;
+  optional string evidence_sha256 = 10;
+  optional string organization_id = 11;
+  optional string actor_id = 12;
+}
+
+message AuditReport {
+  string link_id = 1;
+  string site_id = 2;
+  string order_id = 3;
+  uint32 fulfillment_version = 4;
+  string document_id = 5;
+  string state = 6;
+  uint32 contract_version = 7;
+  string as_of = 8;
+  uint32 accepted_quantity = 9;
+  uint32 declared_quantity = 10;
+  repeated AuditStep steps = 11;
+}
+
+message TransferSample {
+  string operation_id = 1;
+  string item_id = 2;
+  string site_id = 3;
+  uint32 version = 4;
+  string observed_at = 5;
+  bool connected = 6;
+  uint32 attempts = 7;
+}
+
+message ComparisonQuery {
+  repeated TransferSample samples = 1;
+}
+
+message ComparisonRow {
+  string operation_id = 1;
+  string item_id = 2;
+  string site_id = 3;
+  uint32 version = 4;
+  string observed_at = 5;
+  bool connected = 6;
+  uint32 attempts = 7;
+  string online = 8;
+  string last_write = 9;
+  string actual = 10;
+  uint32 effects = 11;
+  optional string conflict_id = 12;
+  optional string decision = 13;
+  optional string resolved_at = 14;
+  optional string received_at = 15;
+  optional string device_id = 16;
+  optional string applied_operation_id = 17;
+  optional string reason = 18;
+  optional double capture_to_receipt_ms = 19;
+  optional double review_ms = 20;
+}
+
+message ComparisonReport {
+  string as_of = 1;
+  uint32 intentions = 2;
+  uint32 attempts = 3;
+  uint32 online_lost = 4;
+  uint32 online_rejected = 5;
+  uint32 last_write_hidden = 6;
+  uint32 missing = 7;
+  uint32 applied = 8;
+  uint32 rejected = 9;
+  uint32 conflicts = 10;
+  uint32 unresolved = 11;
+  uint32 duplicate_effects = 12;
+  uint32 reapplied = 13;
+  repeated ComparisonRow rows = 14;
+  uint32 missing_effects = 15;
+}

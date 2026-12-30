@@ -1,3 +1,5 @@
+import type { SiteKey, OperationIds } from '@retcon/contracts';
+import { reportingInventoryContext } from '@retcon/contracts';
 import { notificationsInventoryContext } from '@retcon/contracts';
 import { status } from '@grpc/grpc-js';
 import type { Metadata } from '@grpc/grpc-js';
@@ -29,6 +31,31 @@ export class InventoryController {
     private readonly queries: InventoryQueries,
     private readonly sync: SyncService,
   ) {}
+  private reportingActor(metadata: Metadata) {
+    const values = metadata.get(reportingInventoryContext.metadataKey);
+    const key = this.config.get<Buffer>('reportingKey');
+    const actor = key && verifyRpcActor(values, key, reportingInventoryContext);
+    if (!actor)
+      throw new RpcException({
+        code: status.UNAUTHENTICATED,
+        message: 'Invalid reporting context',
+      });
+    if (actor.role === 'OPERATOR')
+      throw new RpcException({
+        code: status.PERMISSION_DENIED,
+        message: 'Administrator or auditor required',
+      });
+    return actor;
+  }
+
+  @GrpcMethod(inventoryGrpc.service, 'GetStockFacts')
+  public getStockFacts(input: SiteKey, metadata: Metadata) {
+    return this.queries.stockFacts(this.reportingActor(metadata), input);
+  }
+  @GrpcMethod(inventoryGrpc.service, 'GetTransferFacts')
+  public getTransferFacts(input: OperationIds, metadata: Metadata) {
+    return this.queries.transferFacts(this.reportingActor(metadata), input);
+  }
   private actor(metadata: Metadata) {
     const actor = verifyRpcActor(
       metadata.get(inventoryGrpc.metadataKey),

@@ -1,8 +1,8 @@
 # My backend architecture
 
-This page describes the current executable architecture. The [future microservice architecture](../future/06-target-architecture.md) describes the planned reporting service.
+This page describes the current executable architecture. The [future microservice architecture](../future/06-target-architecture.md) covers the longer-term design.
 
-Nginx exposes Auth and the BFF. Registry, Inventory, Commerce, Settlements, Logistics, Tracking, Documents and Notifications accept private gRPC calls from the BFF. Auth owns its PostgreSQL database and Redis session store. The public workspace read uses either a Redis-backed browser cookie or an RS256 Bearer JWT.
+Nginx exposes Auth and the BFF. Registry, Inventory, Commerce, Settlements, Logistics, Tracking, Documents, Notifications and Reporting accept private gRPC calls from the BFF. Auth owns its PostgreSQL database and Redis session store. The public workspace read uses either a Redis-backed browser cookie or an RS256 Bearer JWT.
 
 ```mermaid
 flowchart LR
@@ -24,6 +24,10 @@ flowchart LR
   BFF -->|gRPC handovers| Documents["Documents :50058"]
   Documents -->|Accepted line| Commerce
   Documents --> DocumentsDB[("Documents PostgreSQL")]
+  BFF -->|gRPC reports| Reporting["Reporting :50060"]
+  Reporting -->|Movements and sync results| Inventory
+  Reporting -->|Account journal| Settlements
+  Reporting -->|Handover history| Documents
   BFF -->|gRPC inbox| Notifications["Notifications :50059"]
   Documents -.->|Review events| Notifications
   Commerce -.->|Due dates| Notifications
@@ -61,6 +65,7 @@ flowchart LR
 | Commerce            | Contract versions, orders, partial handovers and pickup requests                      |
 | Settlements         | Charges, payment allocations, deposits, adjustments and statements                    |
 | Documents           | Handover snapshots, revision history, decisions and evidence                          |
+| Reporting           | Period calculations, journal reconciliation and cross-service audit history           |
 | Notifications       | Deduplicated in-app notices, user settings and read times                             |
 | Tracking            | Device sessions, GPS history, location quality and sharing windows                    |
 | Logistics           | Fleet, driver assignment, stop sequence, cargo and handover reports                   |
@@ -86,6 +91,8 @@ Registry checks the signed caller against both parties and the current link stat
 [Documents](../prototype/api.md#documents) reads a specific Commerce fulfillment and stores its terms, line, receipts and parties. Each correction requires a fresh decision by the counterparty. Changes to a document leave stock, orders and settlements untouched.
 
 [Notifications](../prototype/api.md#notifications) receives events from transactional outboxes in Commerce, Documents and Tracking. Each producer has its own signing key. Inbox reads check active sites in Registry. Inventory verifies outstanding receipts and Tracking confirms a live approach without returning coordinates to Notifications.
+
+[Reporting](../prototype/api.md#reporting) has no database. Inventory scopes movements to the active partner site and synchronization records to the caller's organization. Settlements synchronizes accepted deliveries before exporting the journal and its control totals under one account lock. Reporting recomputes balances from entries and compares them with those totals. Documents supplies the history visible to the caller. Each service provides its own snapshot, so an audit spanning several services can change during concurrent updates.
 
 [Settlements](../prototype/api.md#settlements) groups entries by partner link, site and contract version. Commerce writes a pointer to each accepted delivery in `commerce_billing_outbox` in the same transaction as the order update. Settlements pulls batches on each statement or posting. A transaction lock serializes account updates. Each unique delivery position in `settlement_entries` records the financial effect and advances the cursor together.
 

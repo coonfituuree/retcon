@@ -2,6 +2,10 @@ import { status } from '@grpc/grpc-js';
 import { Injectable } from '@nestjs/common';
 import { maxReceipts } from '@retcon/contracts';
 import type {
+  SiteKey,
+  OperationIds,
+  StockFact,
+  TransferFact,
   InventoryReceipt,
   ReceiptStatus,
   ReceiptQuery,
@@ -121,6 +125,62 @@ export class InventoryQueries {
     );
     if (items.length !== operationIds.length) missing();
     return { items };
+  }
+
+  public async stockFacts(actor: WorkspacePrincipal, key: SiteKey) {
+    if (!isUUID(key.linkId) || !isUUID(key.siteId))
+      fail(status.INVALID_ARGUMENT, 'Invalid reporting site');
+    const linkId = key.linkId.toLowerCase(),
+      siteId = key.siteId.toLowerCase();
+    const scope = await this.directory.scope(actor, linkId, siteId);
+    // Use the original movement scope. A completed return now has a private warehouse site.
+    const items = await this.db.query<StockFact[]>(
+      `
+ SELECT item_id AS "itemId",operation_id AS "operationId",version,
+ movement->>'action' AS action,movement->>'occurredAt' AS "at",
+ movement->'item'->>'typeId' AS "typeId",movement->'item'->>'returnPolicy' AS "returnPolicy",
+ (movement->'item'->>'quantity')::int AS quantity,(movement->'item'->>'outstanding')::int AS outstanding,
+ (movement->'item'->>'disputed')::boolean AS disputed,movement->'item'->>'holder' AS holder,
+ movement->'item'->>'lifecycle' AS lifecycle
+ FROM inventory_movements WHERE owner_id=$1 AND link_id=$2 AND site_id=$3 ORDER BY sequence LIMIT 10001`,
+      [scope.ownerId, linkId, siteId],
+    );
+    if (items.length > 10000) fail(status.RESOURCE_EXHAUSTED, 'Reporting history too large');
+    return { items, asOf: new Date().toISOString() };
+  }
+
+  public async transferFacts(actor: WorkspacePrincipal, input: OperationIds) {
+    const ids = input.operationIds;
+    if (!Array.isArray(ids) || !ids.length || ids.length > 1000 || ids.some((id) => !isUUID(id)))
+      fail(status.INVALID_ARGUMENT, 'Invalid transfer scope');
+    const rows = await this.db.query<
+      (Omit<TransferFact, 'receivedAt' | 'observedAt'> & {
+        received: Date;
+        observed: Date | null;
+      })[]
+    >(
+      `
+ SELECT o.operation_id AS "operationId", o.command->>'itemId' AS "itemId", o.command->>'siteId' AS "siteId",
+ (o.command->>'version')::int AS version,o.observed_at AS observed,o.received_at AS received,
+ o.outcome->>'status' AS status,o.outcome->>'reasonCode' AS reason,o.conflict_id AS "conflictId",
+ o.device_id AS "deviceId",r.decision->>'decision' AS decision,r.decision->>'resolvedAt' AS "resolvedAt",
+ r.applied_operation_id AS "appliedOperationId",
+ (SELECT count(*)::int FROM inventory_movements m WHERE m.actor_tenant_id=o.tenant_id
+ AND m.operation_id IN (o.operation_id,r.applied_operation_id)) AS effects
+ FROM inventory_operations o LEFT JOIN inventory_resolutions r
+ ON r.tenant_id=o.tenant_id AND r.conflict_id=o.conflict_id
+ WHERE o.tenant_id=$1 AND o.operation_id=ANY($2::uuid[]) AND o.command->>'action'='TRANSFER'
+ AND NOT EXISTS (SELECT 1 FROM inventory_resolutions x WHERE x.tenant_id=o.tenant_id AND x.applied_operation_id=o.operation_id)`,
+      [actor.tenantId, ids],
+    );
+    return {
+      asOf: new Date().toISOString(),
+      items: rows.map(({ received, observed, ...row }) => ({
+        ...row,
+        observedAt: observed?.toISOString(),
+        receivedAt: received.toISOString(),
+      })),
+    };
   }
 
   public async get(actor: WorkspacePrincipal, key: ItemKey) {

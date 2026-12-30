@@ -38,6 +38,7 @@
 - `services/logistics/src/`, `services/bff/src/logistics/` — [vehicles, driver assignments, ordered stops and per-order visits](docs/prototype/api.md#logistics).
 - `services/tracking/src/`, `services/bff/src/tracking/` — [GPS sessions, trip history and recipient updates](docs/prototype/api.md#tracking).
 - `services/documents/src/`, `services/notifications/src/` — [handover records](docs/prototype/api.md#documents) and [partner inbox](docs/prototype/api.md#notifications).
+- `services/reporting/src/`, `services/bff/src/reporting/` — [period reports, audit history and synchronization comparison](docs/prototype/api.md#reporting).
 - `services/bff/test/workspace.test.mjs` — reference, access and deadline checks.
 - `frontend/` — Next.js account screens on `frontend-auth`. Follow `frontend/AGENTS.md` for Feature-Sliced Design. Use `src/features/auth` and `src/widgets/account-workspace` as examples.
 - `handoff.md` — created, continuation notes.
@@ -48,10 +49,10 @@
 
 ## Resume point
 
-- The `documents-notifications` branch starts at `2d1d40d` on `main`. Stage 9 backend code is in place. Build and runtime behavior remain unverified. Stay on the backend, skip tests and leave Docker stopped.
+- The `reporting` branch starts at `3f5f4a8` on `main`. Stage 10 backend code is in place. Build and runtime behavior remain unverified. Stay on the backend, skip tests and leave Docker stopped.
 
 ## Next steps
 
-1. Stage 10 covers reporting, audit history and evaluation of offline synchronization.
-2. Schedule the Auth registration and moderator workflow separately. Allow activation only after contact.
+1. Implement the [Auth registration and moderator workflow](docs/architecture/backend-roadmap.md#company-registration-and-activation). Allow activation only after contact.
+2. Record the synchronization workload and measured outcomes during evaluation.
 3. Add the companion app. Verify the two-shop scenario across devices.

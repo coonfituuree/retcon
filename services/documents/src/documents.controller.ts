@@ -1,3 +1,4 @@
+import { reportingDocumentsContext } from '@retcon/contracts';
 import { status } from '@grpc/grpc-js';
 import type { Metadata } from '@grpc/grpc-js';
 import { Controller } from '@nestjs/common';
@@ -29,6 +30,22 @@ export class DocumentsController {
     private readonly config: ConfigService,
     private readonly service: DocumentsService,
   ) {}
+  private reportingActor(metadata: Metadata) {
+    const values = metadata.get(reportingDocumentsContext.metadataKey);
+    const key = this.config.get<Buffer>('reportingKey');
+    const actor = key && verifyRpcActor(values, key, reportingDocumentsContext);
+    if (!actor)
+      throw new RpcException({
+        code: status.UNAUTHENTICATED,
+        message: 'Invalid reporting context',
+      });
+    if (actor.role === 'OPERATOR')
+      throw new RpcException({
+        code: status.PERMISSION_DENIED,
+        message: 'Administrator or auditor required',
+      });
+    return actor;
+  }
   private actor(metadata: Metadata) {
     const actor = verifyRpcActor(
       metadata.get(documentsGrpc.metadataKey),
@@ -54,7 +71,9 @@ export class DocumentsController {
   }
   @GrpcMethod(documentsGrpc.service, 'GetDocument')
   public async getDocument(input: HandoverKey, metadata: Metadata) {
-    const actor = this.actor(metadata);
+    const actor = metadata.get(reportingDocumentsContext.metadataKey).length
+      ? this.reportingActor(metadata)
+      : this.actor(metadata);
     return present(await this.service.getDocument(actor, input), actor.tenantId);
   }
   @GrpcMethod(documentsGrpc.service, 'ListDocuments')

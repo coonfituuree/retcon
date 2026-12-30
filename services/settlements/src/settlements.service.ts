@@ -1,6 +1,7 @@
 import { status } from '@grpc/grpc-js';
 import { Injectable } from '@nestjs/common';
 import type {
+  ReportJournal,
   ReceiptStatus,
   SettlementScope,
   SettlementCommand,
@@ -29,6 +30,27 @@ export class SettlementsService {
   public async check() {
     await this.db.query('SELECT 1 FROM settlement_entries, settlement_inspections LIMIT 0');
     return { ready: true };
+  }
+
+  public async reportJournal(
+    actor: WorkspacePrincipal,
+    raw: SettlementScope,
+  ): Promise<ReportJournal> {
+    return this.withAccount(actor, scope(raw), async (tx, key) => {
+      // Synchronize commerce first and read entries and control totals under the account lock.
+      const ledger = await this.load(tx, actor, key);
+      const page = ledger.statement({ ...key, view: 'ENTRIES', page: 1, limit: 2000 });
+      if (
+        page.total > page.entries.length ||
+        Buffer.byteLength(JSON.stringify(page.entries)) > 3000000
+      )
+        fail(status.RESOURCE_EXHAUSTED, 'Reporting journal too large');
+      return {
+        entries: page.entries.reverse(),
+        totals: page.totals,
+        asOf: new Date().toISOString(),
+      };
+    });
   }
 
   public async statement(actor: WorkspacePrincipal, raw: SettlementQuery): Promise<Statement> {

@@ -1,6 +1,8 @@
 import { NOTIFICATIONS, NotificationsClient } from './notifications/notifications.client';
 import { NotificationsController } from './notifications/notifications.controller';
+import { REPORTING, ReportingClient } from './reporting/reporting.client';
 import { DOCUMENTS, DocumentsClient } from './documents/documents.client';
+import { ReportingController } from './reporting/reporting.controller';
 import { DocumentsController } from './documents/documents.controller';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -11,6 +13,7 @@ import {
   logisticsGrpc,
   trackingGrpc,
   notificationsGrpc,
+  reportingGrpc,
   documentsGrpc,
   commerceGrpc,
   inventoryGrpc,
@@ -114,6 +117,19 @@ import { WorkspaceController } from './workspace.controller';
         }),
       },
       {
+        name: REPORTING,
+        inject: [ConfigService],
+        useFactory: (config: ConfigService): GrpcOptions => ({
+          transport: Transport.GRPC,
+          options: {
+            package: reportingGrpc.package,
+            protoPath: reportingGrpc.protoPath,
+            url: config.getOrThrow<string>('reportingRpc.target'),
+            loader: { defaults: true },
+          },
+        }),
+      },
+      {
         name: DOCUMENTS,
         inject: [ConfigService],
         useFactory: (config: ConfigService): GrpcOptions => ({
@@ -177,6 +193,7 @@ import { WorkspaceController } from './workspace.controller';
     LogisticsController,
     TrackingController,
     NotificationsController,
+    ReportingController,
     DocumentsController,
     SyncController,
   ],
@@ -190,6 +207,7 @@ import { WorkspaceController } from './workspace.controller';
     LogisticsClient,
     TrackingClient,
     NotificationsClient,
+    ReportingClient,
     DocumentsClient,
   ],
 })

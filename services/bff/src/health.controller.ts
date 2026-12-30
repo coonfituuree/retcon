@@ -1,4 +1,5 @@
 import { NotificationsClient } from './notifications/notifications.client';
+import { ReportingClient } from './reporting/reporting.client';
 import { DocumentsClient } from './documents/documents.client';
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
@@ -22,6 +23,7 @@ export class HealthController {
     private readonly commerce: CommerceClient,
     private readonly settlements: SettlementsClient,
     private readonly logistics: LogisticsClient,
+    private readonly reporting: ReportingClient,
     private readonly documents: DocumentsClient,
     private readonly notifications: NotificationsClient,
     private readonly tracking: TrackingClient,
@@ -43,6 +45,7 @@ export class HealthController {
         this.commerce.readiness(),
         this.settlements.readiness(),
         this.logistics.readiness(),
+        this.reporting.readiness(),
         this.documents.readiness(),
         this.notifications.readiness(),
         this.tracking.readiness(),
