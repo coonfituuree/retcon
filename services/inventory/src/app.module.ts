@@ -32,6 +32,10 @@ function configuration() {
   return {
     service: 'inventory',
     database: databaseSettings(url),
+    notificationsKey:
+      process.env.NOTIFICATIONS_INVENTORY_RPC_SECRET === undefined
+        ? null
+        : readRpcKey('NOTIFICATIONS_INVENTORY_RPC_SECRET'),
     settlementsKey:
       process.env.SETTLEMENTS_INVENTORY_RPC_SECRET === undefined
         ? null

@@ -37,6 +37,10 @@ export interface TrackingScope {
   stopId?: string;
   scheduledAt?: string;
   arrived: boolean;
+  linkId?: string;
+  sellerId?: string;
+  siteId?: string;
+  orders?: { orderId: string; lineId: string }[];
 }
 
 export interface SessionChange {
@@ -133,4 +137,8 @@ export interface ApproachKey {
 
 export interface ActiveTripKey {
   tripId: string;
+}
+
+export interface ApproachCheck extends ApproachKey {
+  sourceId: string;
 }

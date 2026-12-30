@@ -22,6 +22,10 @@ services/
     database/migrations/
   logistics/src/
     database/migrations/
+  documents/src/
+    database/migrations/
+  notifications/src/
+    database/migrations/
   tracking/src/
     database/migrations/
   settlements/src/
@@ -33,7 +37,7 @@ services/
   compose.yaml
 ```
 
-I keep one DTO and entity per file. Auth, Registry, Inventory, Commerce, Settlements, Logistics and Tracking have separate databases. Shared packages contain gRPC contracts, migration helpers and HTTP infrastructure.
+I keep one DTO and entity per file. Auth, Registry, Inventory, Commerce, Settlements, Logistics, Tracking, Documents and Notifications have separate databases. Shared packages contain gRPC contracts, migration helpers and HTTP infrastructure.
 
 ## Full local stack
 
@@ -50,13 +54,13 @@ docker compose logs -f auth
 
 I need Node.js >=22.14, pnpm 10.34.x and a running Docker installation with Compose v2. Setup generates random database, Redis, session and RPC secrets and a 3072-bit RSA key pair in .secrets. It preserves existing values and appends missing backend integration settings to an existing .env. Neither .env nor private keys belong in Git or the image.
 
-The gateway exposes http://localhost:8080/api/v1. Auth uses `retcon_auth` on `localhost:5433`. Registry uses `retcon_registry` on `localhost:5434`. Inventory uses `retcon_inventory` on `localhost:5435`. Commerce uses `retcon_commerce` on `localhost:5436`. Settlements uses `retcon_settlements` on `localhost:5437`. Logistics uses `retcon_logistics` on `localhost:5438`. Tracking uses `retcon_tracking` on `localhost:5439`. Each database user has the same name as its database. I stop with pnpm down, which preserves the volume. Changing an environment password does not rotate an already initialized PostgreSQL user's password.
+The gateway exposes http://localhost:8080/api/v1. Auth uses `retcon_auth` on `localhost:5433`. Registry uses `retcon_registry` on `localhost:5434`. Inventory uses `retcon_inventory` on `localhost:5435`. Commerce uses `retcon_commerce` on `localhost:5436`. Settlements uses `retcon_settlements` on `localhost:5437`. Logistics uses `retcon_logistics` on `localhost:5438`. Tracking uses `retcon_tracking` on `localhost:5439`. Documents uses `retcon_documents` on `localhost:5440`. Notifications uses `retcon_notifications` on `localhost:5441`. Each database user has the same name as its database. I stop with pnpm down, which preserves the volume. Changing an environment password does not rotate an already initialized PostgreSQL user's password.
 
 Redis is bound to localhost:6379 and requires the generated REDIS_PASSWORD. Compose connects Auth to redis:6379, while local Node.js uses REDIS_URI from .env. Redis persists data in its own volume. The gateway mounts the repository-level infra/nginx.conf.
 
 ## Local Node.js
 
-I run pnpm setup:local after updating the repository, then use pnpm infra:up and pnpm dev instead of pnpm up. `pnpm infra:up` starts all seven databases and Redis. `pnpm dev` starts Auth, Registry, Inventory, Commerce, Settlements, Logistics, Tracking and the BFF. Auth is available at http://localhost:3001/api/v1 and BFF at http://localhost:3002/api/v1. Each serves Swagger under /docs when enabled. Shared-package changes require a rebuild or dev restart. Compose exposes HTTP through Nginx and disables public Swagger.
+I run pnpm setup:local after updating the repository, then use pnpm infra:up and pnpm dev instead of pnpm up. `pnpm infra:up` starts all nine databases and Redis. `pnpm dev` starts Auth, Registry, Inventory, Commerce, Settlements, Logistics, Tracking, Documents, Notifications and the BFF. Auth is available at http://localhost:3001/api/v1 and BFF at http://localhost:3002/api/v1. Each serves Swagger under /docs when enabled. Shared-package changes require a rebuild or dev restart. Compose exposes HTTP through Nginx and disables public Swagger.
 
 ## Configuration
 
@@ -78,45 +82,56 @@ I configure HTTP host, body size, timeouts, CORS, logging, throttling, database 
 
 ## BFF and gRPC
 
-| Setting                           | Local Node.js default                                  |
-| --------------------------------- | ------------------------------------------------------ |
-| BFF_PORT                          | 3002                                                   |
-| AUTH_GRPC_BIND                    | 127.0.0.1:50051                                        |
-| BFF_AUTH_GRPC_TARGET              | 127.0.0.1:50051                                        |
-| BFF_AUTH_HTTP_URL                 | http://127.0.0.1:3001                                  |
-| BFF_AUTH_HTTP_TIMEOUT_MS          | 2000                                                   |
-| BFF_GRPC_TIMEOUT_MS               | 2000                                                   |
-| TRACKING_GRPC_BIND                | 127.0.0.1:50057                                        |
-| BFF_TRACKING_GRPC_TARGET          | 127.0.0.1:50057                                        |
-| BFF_TRACKING_TIMEOUT_MS           | 10000                                                  |
-| TRACKING_LOGISTICS_GRPC_TARGET    | 127.0.0.1:50056                                        |
-| TRACKING_STALE_SECONDS            | 60                                                     |
-| TRACKING_SHARE_MINUTES            | 30                                                     |
-| TRACKING_RETENTION_DAYS           | 7                                                      |
-| LOGISTICS_GRPC_BIND               | 127.0.0.1:50056                                        |
-| BFF_LOGISTICS_GRPC_TARGET         | 127.0.0.1:50056                                        |
-| BFF_LOGISTICS_TIMEOUT_MS          | 10000                                                  |
-| LOGISTICS_COMMERCE_GRPC_TARGET    | 127.0.0.1:50054                                        |
-| LOGISTICS_AUTH_GRPC_TARGET        | 127.0.0.1:50051                                        |
-| SETTLEMENTS_GRPC_BIND             | 127.0.0.1:50055                                        |
-| BFF_SETTLEMENTS_GRPC_TARGET       | 127.0.0.1:50055                                        |
-| BFF_SETTLEMENTS_TIMEOUT_MS        | 10000                                                  |
-| SETTLEMENTS_COMMERCE_GRPC_TARGET  | 127.0.0.1:50054                                        |
-| SETTLEMENTS_INVENTORY_GRPC_TARGET | 127.0.0.1:50053                                        |
-| COMMERCE_GRPC_BIND                | 127.0.0.1:50054                                        |
-| BFF_COMMERCE_GRPC_TARGET          | 127.0.0.1:50054                                        |
-| BFF_COMMERCE_TIMEOUT_MS           | 10000                                                  |
-| COMMERCE_REGISTRY_GRPC_TARGET     | 127.0.0.1:50052                                        |
-| COMMERCE_INVENTORY_GRPC_TARGET    | 127.0.0.1:50053                                        |
-| INVENTORY_GRPC_BIND               | 127.0.0.1:50053                                        |
-| BFF_INVENTORY_GRPC_TARGET         | 127.0.0.1:50053                                        |
-| INVENTORY_REGISTRY_GRPC_TARGET    | 127.0.0.1:50052                                        |
-| REGISTRY_GRPC_BIND                | 127.0.0.1:50052                                        |
-| BFF_REGISTRY_GRPC_TARGET          | 127.0.0.1:50052                                        |
-| REGISTRY_RPC_SECRET               | Separate 64-character hex key generated by setup:local |
-| WORKSPACE_RPC_SECRET              | 64 hex characters generated by setup:local             |
+| Setting                             | Local Node.js default                                  |
+| ----------------------------------- | ------------------------------------------------------ |
+| BFF_PORT                            | 3002                                                   |
+| AUTH_GRPC_BIND                      | 127.0.0.1:50051                                        |
+| BFF_AUTH_GRPC_TARGET                | 127.0.0.1:50051                                        |
+| BFF_AUTH_HTTP_URL                   | http://127.0.0.1:3001                                  |
+| BFF_AUTH_HTTP_TIMEOUT_MS            | 2000                                                   |
+| BFF_GRPC_TIMEOUT_MS                 | 2000                                                   |
+| DOCUMENTS_GRPC_BIND                 | 127.0.0.1:50058                                        |
+| BFF_DOCUMENTS_GRPC_TARGET           | 127.0.0.1:50058                                        |
+| BFF_DOCUMENTS_TIMEOUT_MS            | 10000                                                  |
+| DOCUMENTS_COMMERCE_GRPC_TARGET      | 127.0.0.1:50054                                        |
+| NOTIFICATIONS_GRPC_BIND             | 127.0.0.1:50059                                        |
+| BFF_NOTIFICATIONS_GRPC_TARGET       | 127.0.0.1:50059                                        |
+| BFF_NOTIFICATIONS_TIMEOUT_MS        | 10000                                                  |
+| NOTICES_GRPC_TARGET                 | 127.0.0.1:50059                                        |
+| NOTIFICATIONS_REGISTRY_GRPC_TARGET  | 127.0.0.1:50052                                        |
+| NOTIFICATIONS_INVENTORY_GRPC_TARGET | 127.0.0.1:50053                                        |
+| NOTIFICATIONS_TRACKING_GRPC_TARGET  | 127.0.0.1:50057                                        |
+| TRACKING_GRPC_BIND                  | 127.0.0.1:50057                                        |
+| BFF_TRACKING_GRPC_TARGET            | 127.0.0.1:50057                                        |
+| BFF_TRACKING_TIMEOUT_MS             | 10000                                                  |
+| TRACKING_LOGISTICS_GRPC_TARGET      | 127.0.0.1:50056                                        |
+| TRACKING_STALE_SECONDS              | 60                                                     |
+| TRACKING_SHARE_MINUTES              | 30                                                     |
+| TRACKING_RETENTION_DAYS             | 7                                                      |
+| LOGISTICS_GRPC_BIND                 | 127.0.0.1:50056                                        |
+| BFF_LOGISTICS_GRPC_TARGET           | 127.0.0.1:50056                                        |
+| BFF_LOGISTICS_TIMEOUT_MS            | 10000                                                  |
+| LOGISTICS_COMMERCE_GRPC_TARGET      | 127.0.0.1:50054                                        |
+| LOGISTICS_AUTH_GRPC_TARGET          | 127.0.0.1:50051                                        |
+| SETTLEMENTS_GRPC_BIND               | 127.0.0.1:50055                                        |
+| BFF_SETTLEMENTS_GRPC_TARGET         | 127.0.0.1:50055                                        |
+| BFF_SETTLEMENTS_TIMEOUT_MS          | 10000                                                  |
+| SETTLEMENTS_COMMERCE_GRPC_TARGET    | 127.0.0.1:50054                                        |
+| SETTLEMENTS_INVENTORY_GRPC_TARGET   | 127.0.0.1:50053                                        |
+| COMMERCE_GRPC_BIND                  | 127.0.0.1:50054                                        |
+| BFF_COMMERCE_GRPC_TARGET            | 127.0.0.1:50054                                        |
+| BFF_COMMERCE_TIMEOUT_MS             | 10000                                                  |
+| COMMERCE_REGISTRY_GRPC_TARGET       | 127.0.0.1:50052                                        |
+| COMMERCE_INVENTORY_GRPC_TARGET      | 127.0.0.1:50053                                        |
+| INVENTORY_GRPC_BIND                 | 127.0.0.1:50053                                        |
+| BFF_INVENTORY_GRPC_TARGET           | 127.0.0.1:50053                                        |
+| INVENTORY_REGISTRY_GRPC_TARGET      | 127.0.0.1:50052                                        |
+| REGISTRY_GRPC_BIND                  | 127.0.0.1:50052                                        |
+| BFF_REGISTRY_GRPC_TARGET            | 127.0.0.1:50052                                        |
+| REGISTRY_RPC_SECRET                 | Separate 64-character hex key generated by setup:local |
+| WORKSPACE_RPC_SECRET                | 64 hex characters generated by setup:local             |
 
-Share `WORKSPACE_RPC_SECRET` between Auth and the BFF. Auth can start in HTTP-only mode without this setting. Compose binds gRPC inside the Auth container and routes the BFF to auth:50051 over the backend network. Nginx forwards workspace, [directory](../prototype/api.md#registry), [partner](../prototype/api.md#partner-links), [inventory](../prototype/api.md#inventory), [commerce](../prototype/api.md#commerce), [settlements](../prototype/api.md#settlements), [logistics](../prototype/api.md#logistics) and [tracking routes](../prototype/api.md#tracking) to the BFF on the gateway's HTTP port 8080.
+Share `WORKSPACE_RPC_SECRET` between Auth and the BFF. Auth can start in HTTP-only mode without this setting. Compose binds gRPC inside the Auth container and routes the BFF to auth:50051 over the backend network. Nginx forwards workspace, [directory](../prototype/api.md#registry), [partner](../prototype/api.md#partner-links), [inventory](../prototype/api.md#inventory), [commerce](../prototype/api.md#commerce), [settlements](../prototype/api.md#settlements), [logistics](../prototype/api.md#logistics), [tracking](../prototype/api.md#tracking), [documents](../prototype/api.md#documents) and [notifications](../prototype/api.md#notifications) to the BFF on the gateway's HTTP port 8080.
 
 Run `pnpm setup:local` in `services/` to add missing settings to an existing `.env`. Local Registry uses `REGISTRY_DATABASE_URL`. Compose supplies the internal database URL from `REGISTRY_DB_PASSWORD` and connects the BFF to `registry:50052`. Only Registry and the BFF need `REGISTRY_RPC_SECRET`. Without this key a standalone BFF skips Registry readiness and returns 503 for authenticated directory requests.
 
@@ -132,7 +147,21 @@ Tracking uses `TRACKING_DATABASE_URL` locally and `tracking-db:5432` with `TRACK
 
 Tracking removes old positions at startup and hourly, based on server receipt time. Sessions and their command records expire from storage after the retention period measured from session expiry. Review the sharing window and retention settings before the pilot.
 
-BFF readiness checks Auth HTTP readiness, the workspace channel and the configured Registry, Inventory, Commerce, Settlements, Logistics and Tracking `Check` RPCs. Registry checks that its directory and partner tables are accessible. From services, run `pnpm build` followed by `pnpm test:grpc` to check the request path and failure mapping without running Docker or starting PostgreSQL or Redis. The [API walkthrough](../prototype/api.md#workspace-read) has a live request example.
+Run `pnpm setup:local` before upgrading all services together. It adds database credentials, BFF keys, separate producer keys and read-only integration keys. Documents and Notifications use `DOCUMENTS_DATABASE_URL` and `NOTIFICATIONS_DATABASE_URL` locally. Compose supplies the corresponding database hosts and passwords.
+
+Commerce, Tracking and Documents write a notice to their own database in the business transaction. Each relay claims up to 20 rows every three seconds with a 30-second lease. Missing publisher keys leave the queue pending. Failed calls retry with increasing delays and jitter. After 12 failed attempts the row stays in the source database for review. The inbox deduplicates a repeated delivery.
+
+Inspect the queue on the affected producer. After correcting the cause, requeue just the selected exhausted row with its original key. Bind `$1` to the row ID.
+
+```sql
+SELECT id, attempts, next_attempt FROM notice_outbox
+WHERE delivered_at IS NULL ORDER BY id LIMIT 50;
+
+UPDATE notice_outbox SET attempts = 0, next_attempt = now()
+WHERE id = $1 AND delivered_at IS NULL AND next_attempt IS NULL;
+```
+
+BFF readiness checks Auth HTTP readiness, the workspace channel and the configured Registry, Inventory, Commerce, Settlements, Logistics, Tracking, Documents and Notifications `Check` RPCs. Registry checks that its directory and partner tables are accessible. From services, run `pnpm build` followed by `pnpm test:grpc` to check the request path and failure mapping without running Docker or starting PostgreSQL or Redis. The [API walkthrough](../prototype/api.md#workspace-read) has a live request example.
 
 ## Redis and browser-session middleware
 
@@ -163,6 +192,6 @@ I use bcrypt.hash / compare, with configurable cost 12 by default and a 72-byte 
 
 Revocation invalidates browser sessions, JWTs and refresh tokens. Refresh families have a fixed lifetime, normally 30 days. Clients must serialize refresh requests because replay detection revokes a family when requests reuse a token.
 
-GET /api/v1/health/live checks Auth or the BFF. Auth readiness checks PostgreSQL and Redis. Registry, Inventory, Commerce, Settlements, Logistics and Tracking expose health over gRPC only. Gateway /health checks Nginx only. Logs include request IDs and omit bodies, query strings and credentials.
+GET /api/v1/health/live checks Auth or the BFF. Auth readiness checks PostgreSQL and Redis. Registry, Inventory, Commerce, Settlements, Logistics, Tracking, Documents and Notifications expose health over gRPC only. Gateway /health checks Nginx only. Logs include request IDs and omit bodies, query strings and credentials.
 
 TypeORM applies versioned migrations at startup under a PostgreSQL transaction lock, on both empty databases and existing Retcon databases. Schema synchronization is disabled in all environments. All three database users need migration permissions in their own databases.

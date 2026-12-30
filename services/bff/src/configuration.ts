@@ -12,6 +12,8 @@ function readTimeout(
     | 'BFF_COMMERCE_TIMEOUT_MS'
     | 'BFF_SETTLEMENTS_TIMEOUT_MS'
     | 'BFF_LOGISTICS_TIMEOUT_MS'
+    | 'BFF_DOCUMENTS_TIMEOUT_MS'
+    | 'BFF_NOTIFICATIONS_TIMEOUT_MS'
     | 'BFF_TRACKING_TIMEOUT_MS',
   fallback = 2000,
 ) {
@@ -69,6 +71,20 @@ export function bffConfiguration() {
       key:
         process.env.LOGISTICS_RPC_SECRET === undefined ? null : readRpcKey('LOGISTICS_RPC_SECRET'),
       timeoutMs: readTimeout('BFF_LOGISTICS_TIMEOUT_MS', 10000),
+    },
+    documentsRpc: {
+      target: readGrpcAddress('BFF_DOCUMENTS_GRPC_TARGET'),
+      key:
+        process.env.DOCUMENTS_RPC_SECRET === undefined ? null : readRpcKey('DOCUMENTS_RPC_SECRET'),
+      timeoutMs: readTimeout('BFF_DOCUMENTS_TIMEOUT_MS', 10000),
+    },
+    notificationsRpc: {
+      target: readGrpcAddress('BFF_NOTIFICATIONS_GRPC_TARGET'),
+      key:
+        process.env.NOTIFICATIONS_RPC_SECRET === undefined
+          ? null
+          : readRpcKey('NOTIFICATIONS_RPC_SECRET'),
+      timeoutMs: readTimeout('BFF_NOTIFICATIONS_TIMEOUT_MS', 10000),
     },
     trackingRpc: {
       target: readGrpcAddress('BFF_TRACKING_GRPC_TARGET'),

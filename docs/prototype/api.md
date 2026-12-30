@@ -499,6 +499,73 @@ A seller sees only readings taken after sharing began. `WAITING` means there is 
 
 Replace `/latest` with `/stream` for server-sent events. The BFF sends a `position` event immediately and rechecks identity and access every ten seconds. On a `closed` event, close the event source and clear the marker. Treat a disconnected stream as unavailable until reauthorized.
 
+## Documents
+
+Use `/api/v1/documents/links/{linkId}/orders/{orderId}` as the base path. Find the relevant `FULFILL` event in the [order history](#commerce). Its Commerce version identifies the accepted line, including a partial delivery or pickup. The document has its own version starting at zero.
+
+Either partner's ADMIN or OPERATOR can issue the first record with `POST /{fulfillmentVersion}`. AUDITOR has read access. Every request requires an active link and access to the order site.
+
+```json
+{
+  "operationId": "e01e6bb4-cc67-4f96-94d8-4bbd4b906d63",
+  "version": 0,
+  "action": "ISSUE"
+}
+```
+
+The response includes the immutable Commerce basis, current state, version and revision history. Employee IDs are visible within the employee's organization. Both parties can read shared notes and download evidence.
+
+Send further actions to the same URL. Use a new operation UUID and the last document version. A retry with the original payload returns the original revision history. Conflicting reuse or a stale version returns 409.
+
+| Action    | Caller               | Effect                                                                                                       |
+| --------- | -------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `ISSUE`   | Either party         | Creates one pending record for the fulfillment                                                               |
+| `ACCEPT`  | Other party          | Accepts a pending version                                                                                    |
+| `DISPUTE` | Other party          | Records a disagreement on a pending version. Include a reason in `note`                                      |
+| `CORRECT` | Issuing organization | Adds a revision and returns the document to pending review. Include `note` and optionally `declaredQuantity` |
+
+For example, after the recipient disputes version 1, the issuer can submit a recount for approval.
+
+```json
+{
+  "operationId": "b071ff4f-383d-4182-93de-f8ec0923bc2b",
+  "version": 2,
+  "action": "CORRECT",
+  "note": "The recount excludes three damaged crates.",
+  "declaredQuantity": 37
+}
+```
+
+The original quantity and prior decisions remain visible. A document decision has no effect on the warehouse balance or charges. Each document supports up to 250 revisions. These approvals record an internal decision without an external electronic signature.
+
+Each action accepts one optional `evidenceBase64` field. Use standard Base64 without a data URL prefix. The server checks size (180 KiB decoded), JPEG or PNG file signatures and the SHA-256 digest on retrieval. Treat downloads as untrusted files. Malware scanning is outside this prototype.
+
+| GET path relative to the order                       | Result                                                            |
+| ---------------------------------------------------- | ----------------------------------------------------------------- |
+| `?page=1&limit=20`                                   | Summaries by descending fulfillment version, maximum 100 per page |
+| `/{fulfillmentVersion}`                              | Full record and revision history                                  |
+| `/{fulfillmentVersion}/print`                        | Downloadable Russian HTML copy for printing                       |
+| `/{fulfillmentVersion}/revisions/{version}/evidence` | Original attachment for that revision                             |
+
+## Notifications
+
+Use `GET /api/v1/notifications/links/{linkId}?unread=true&limit=20` for the signed-in employee's unread inbox. Omit `unread` to include previously read notices. Follow `next` as `before` until absent. Each request examines up to 50 candidates. A page can be empty and still have a cursor when reminders have become obsolete.
+
+| Kind                  | Recipient and timing                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------ |
+| `APPROACH`            | Seller during the specific live window for the order. Open [Tracking](#tracking) for coordinates |
+| `OVERDUE`             | Both parties after the due date while Inventory reports an outstanding returnable receipt        |
+| `APPROVAL`            | Counterparty after issue or correction                                                           |
+| `DISPUTE`, `ACCEPTED` | Issuer after the counterparty records its decision                                               |
+
+Document notices identify the historical decision by `orderId`, `fulfillmentVersion` and `revision`. Read the document for its current state. Delivery is asynchronous. Notices start with new events after deployment. Earlier fulfillments can still serve as document bases.
+
+- `PUT /api/v1/notifications/links/{linkId}/{id}/read` marks one visible notice read for the current user. Repeating the request preserves its first read time.
+- `GET /api/v1/notifications/settings` returns the current user's muted categories.
+- `PUT /api/v1/notifications/settings` with `{"muted":["ACCEPTED"]}` replaces the list. Use `{"muted":[]}` to restore all categories.
+
+The inbox is the only delivery channel. If a dependency is unavailable, retry the request before treating the inbox as empty.
+
 ## Email verification, recovery and 2FA
 
 With `AUTH_REQUIRE_EMAIL_VERIFICATION=true`, registration returns `verificationRequired: true` until the email is confirmed. The frontend reads the token from its email link fragment and sends `{ token }` to `POST /auth/email-confirmation`. The user then signs in. To request a new link, send `{ email }` to `POST /auth/email-confirmation/request`.

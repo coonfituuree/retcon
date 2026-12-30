@@ -14,6 +14,8 @@ export * from './commerce';
 export * from './settlements';
 export * from './logistics';
 export * from './tracking';
+export * from './documents';
+export * from './notifications';
 export class PrincipalDto {
   @IsUUID() sub!: string;
   @IsUUID() tenantId!: string;

@@ -124,6 +124,38 @@ services:
       timeout: 3s
       retries: 20
 
+  documents-db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: retcon_documents
+      POSTGRES_USER: retcon_documents
+      POSTGRES_PASSWORD: ${DOCUMENTS_DB_PASSWORD:?Run pnpm setup:local}
+    ports: ['127.0.0.1:5440:5432']
+    volumes: [documents_data:/var/lib/postgresql/data]
+    networks: [backend]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U retcon_documents -d retcon_documents']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  notifications-db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: retcon_notifications
+      POSTGRES_USER: retcon_notifications
+      POSTGRES_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD:?Run pnpm setup:local}
+    ports: ['127.0.0.1:5441:5432']
+    volumes: [notifications_data:/var/lib/postgresql/data]
+    networks: [backend]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U retcon_notifications -d retcon_notifications']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   redis:
     image: redis:8.2-alpine
     restart: unless-stopped
@@ -219,6 +251,7 @@ services:
     mem_limit: 256m
     build: { context: ., dockerfile: registry/Dockerfile, target: runtime }
     environment:
+      NOTIFICATIONS_REGISTRY_RPC_SECRET: ${NOTIFICATIONS_REGISTRY_RPC_SECRET:?Run pnpm setup:local}
       NODE_ENV: ${NODE_ENV:-development}
       REGISTRY_DATABASE_URL: postgresql://retcon_registry:${REGISTRY_DB_PASSWORD}@registry-db:5432/retcon_registry
       INVENTORY_REGISTRY_RPC_SECRET: ${INVENTORY_REGISTRY_RPC_SECRET:?Run pnpm setup:local}
@@ -240,6 +273,7 @@ services:
     mem_limit: 256m
     build: { context: ., dockerfile: inventory/Dockerfile, target: runtime }
     environment:
+      NOTIFICATIONS_INVENTORY_RPC_SECRET: ${NOTIFICATIONS_INVENTORY_RPC_SECRET:?Run pnpm setup:local}
       NODE_ENV: ${NODE_ENV:-development}
       INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?Run pnpm setup:local}
       INVENTORY_DB_HOST: inventory-db
@@ -265,6 +299,9 @@ services:
     mem_limit: 256m
     build: { context: ., dockerfile: commerce/Dockerfile, target: runtime }
     environment:
+      COMMERCE_NOTIFICATIONS_RPC_SECRET: ${COMMERCE_NOTIFICATIONS_RPC_SECRET:?Run pnpm setup:local}
+      NOTICES_GRPC_TARGET: notifications:50059
+      DOCUMENTS_COMMERCE_RPC_SECRET: ${DOCUMENTS_COMMERCE_RPC_SECRET:?Run pnpm setup:local}
       NODE_ENV: ${NODE_ENV:-development}
       COMMERCE_DB_PASSWORD: ${COMMERCE_DB_PASSWORD:?Run pnpm setup:local}
       LOGISTICS_COMMERCE_RPC_SECRET: ${LOGISTICS_COMMERCE_RPC_SECRET:?Run pnpm setup:local}
@@ -346,6 +383,9 @@ services:
     mem_limit: 256m
     build: { context: ., dockerfile: tracking/Dockerfile, target: runtime }
     environment:
+      NOTIFICATIONS_TRACKING_RPC_SECRET: ${NOTIFICATIONS_TRACKING_RPC_SECRET:?Run pnpm setup:local}
+      TRACKING_NOTIFICATIONS_RPC_SECRET: ${TRACKING_NOTIFICATIONS_RPC_SECRET:?Run pnpm setup:local}
+      NOTICES_GRPC_TARGET: notifications:50059
       NODE_ENV: ${NODE_ENV:-development}
       TRACKING_DB_PASSWORD: ${TRACKING_DB_PASSWORD:?Run pnpm setup:local}
       TRACKING_DB_HOST: tracking-db
@@ -366,6 +406,63 @@ services:
     depends_on:
       logistics: { condition: service_healthy }
       tracking-db: { condition: service_healthy }
+
+  documents:
+    <<: *runtime
+    mem_limit: 256m
+    build: { context: ., dockerfile: documents/Dockerfile, target: runtime }
+    environment:
+      DOCUMENTS_NOTIFICATIONS_RPC_SECRET: ${DOCUMENTS_NOTIFICATIONS_RPC_SECRET:?Run pnpm setup:local}
+      NOTICES_GRPC_TARGET: notifications:50059
+      DOCUMENTS_COMMERCE_RPC_SECRET: ${DOCUMENTS_COMMERCE_RPC_SECRET:?Run pnpm setup:local}
+      DOCUMENTS_COMMERCE_GRPC_TARGET: commerce:50054
+      NODE_ENV: ${NODE_ENV:-development}
+      DOCUMENTS_DB_PASSWORD: ${DOCUMENTS_DB_PASSWORD:?Run pnpm setup:local}
+      DOCUMENTS_DB_HOST: documents-db
+      DOCUMENTS_GRPC_BIND: 0.0.0.0:50058
+      DOCUMENTS_RPC_SECRET: ${DOCUMENTS_RPC_SECRET:?Run pnpm setup:local}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      DB_RETRY_ATTEMPTS: ${DB_RETRY_ATTEMPTS:-3}
+      DB_RETRY_DELAY_MS: ${DB_RETRY_DELAY_MS:-2000}
+      DB_CONNECTION_TIMEOUT_MS: ${DB_CONNECTION_TIMEOUT_MS:-5000}
+      DB_IDLE_TIMEOUT_MS: ${DB_IDLE_TIMEOUT_MS:-30000}
+      DB_STATEMENT_TIMEOUT_MS: ${DB_STATEMENT_TIMEOUT_MS:-15000}
+      DB_LOCK_TIMEOUT_MS: ${DB_LOCK_TIMEOUT_MS:-5000}
+    depends_on:
+      commerce: { condition: service_healthy }
+      documents-db: { condition: service_healthy }
+
+  notifications:
+    <<: *runtime
+    mem_limit: 256m
+    build: { context: ., dockerfile: notifications/Dockerfile, target: runtime }
+    environment:
+      NOTIFICATIONS_INVENTORY_RPC_SECRET: ${NOTIFICATIONS_INVENTORY_RPC_SECRET:?Run pnpm setup:local}
+      NOTIFICATIONS_INVENTORY_GRPC_TARGET: inventory:50053
+      NOTIFICATIONS_TRACKING_RPC_SECRET: ${NOTIFICATIONS_TRACKING_RPC_SECRET:?Run pnpm setup:local}
+      NOTIFICATIONS_TRACKING_GRPC_TARGET: tracking:50057
+      NOTIFICATIONS_REGISTRY_RPC_SECRET: ${NOTIFICATIONS_REGISTRY_RPC_SECRET:?Run pnpm setup:local}
+      NOTIFICATIONS_REGISTRY_GRPC_TARGET: registry:50052
+      TRACKING_NOTIFICATIONS_RPC_SECRET: ${TRACKING_NOTIFICATIONS_RPC_SECRET:?Run pnpm setup:local}
+      DOCUMENTS_NOTIFICATIONS_RPC_SECRET: ${DOCUMENTS_NOTIFICATIONS_RPC_SECRET:?Run pnpm setup:local}
+      COMMERCE_NOTIFICATIONS_RPC_SECRET: ${COMMERCE_NOTIFICATIONS_RPC_SECRET:?Run pnpm setup:local}
+      NODE_ENV: ${NODE_ENV:-development}
+      NOTIFICATIONS_DB_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD:?Run pnpm setup:local}
+      NOTIFICATIONS_DB_HOST: notifications-db
+      NOTIFICATIONS_GRPC_BIND: 0.0.0.0:50059
+      NOTIFICATIONS_RPC_SECRET: ${NOTIFICATIONS_RPC_SECRET:?Run pnpm setup:local}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      DB_RETRY_ATTEMPTS: ${DB_RETRY_ATTEMPTS:-3}
+      DB_RETRY_DELAY_MS: ${DB_RETRY_DELAY_MS:-2000}
+      DB_CONNECTION_TIMEOUT_MS: ${DB_CONNECTION_TIMEOUT_MS:-5000}
+      DB_IDLE_TIMEOUT_MS: ${DB_IDLE_TIMEOUT_MS:-30000}
+      DB_STATEMENT_TIMEOUT_MS: ${DB_STATEMENT_TIMEOUT_MS:-15000}
+      DB_LOCK_TIMEOUT_MS: ${DB_LOCK_TIMEOUT_MS:-5000}
+    depends_on:
+      registry: { condition: service_healthy }
+      tracking: { condition: service_healthy }
+      inventory: { condition: service_healthy }
+      notifications-db: { condition: service_healthy }
 
   bff:
     <<: *runtime
@@ -388,6 +485,12 @@ services:
       SETTLEMENTS_RPC_SECRET: ${SETTLEMENTS_RPC_SECRET:?Run pnpm setup:local}
       BFF_LOGISTICS_GRPC_TARGET: logistics:50056
       LOGISTICS_RPC_SECRET: ${LOGISTICS_RPC_SECRET:?Run pnpm setup:local}
+      BFF_DOCUMENTS_GRPC_TARGET: documents:50058
+      DOCUMENTS_RPC_SECRET: ${DOCUMENTS_RPC_SECRET:?Run pnpm setup:local}
+      BFF_DOCUMENTS_TIMEOUT_MS: ${BFF_DOCUMENTS_TIMEOUT_MS:-10000}
+      BFF_NOTIFICATIONS_GRPC_TARGET: notifications:50059
+      NOTIFICATIONS_RPC_SECRET: ${NOTIFICATIONS_RPC_SECRET:?Run pnpm setup:local}
+      BFF_NOTIFICATIONS_TIMEOUT_MS: ${BFF_NOTIFICATIONS_TIMEOUT_MS:-10000}
       BFF_TRACKING_GRPC_TARGET: tracking:50057
       TRACKING_RPC_SECRET: ${TRACKING_RPC_SECRET:?Run pnpm setup:local}
       BFF_INVENTORY_GRPC_TARGET: inventory:50053
@@ -409,6 +512,8 @@ services:
       settlements: { condition: service_healthy }
       logistics: { condition: service_healthy }
       tracking: { condition: service_healthy }
+      documents: { condition: service_healthy }
+      notifications: { condition: service_healthy }
 
   gateway:
     <<: *runtime
@@ -430,6 +535,8 @@ volumes:
   settlements_data:
   logistics_data:
   tracking_data:
+  notifications_data:
+  documents_data:
   inventory_data:
   registry_data:
   redis_data:

@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package retcon.notifications.v1;
+
+service NotificationsService {
+  rpc PublishNotice (NoticeEvent) returns (NoticeAck);
+  rpc ListNotices (InboxQuery) returns (InboxPage);
+  rpc MarkRead (NoticeKey) returns (NoticeAck);
+  rpc GetSettings (HealthRequest) returns (NoticeSettings);
+  rpc SetSettings (NoticeSettings) returns (NoticeSettings);
+  rpc Check (HealthRequest) returns (HealthReply);
+}
+
+message HealthRequest {}
+message HealthReply { bool ready = 1; }
+
+message NoticeEvent {
+  string kind = 1;
+  string link_id = 2;
+  string site_id = 3;
+  string order_id = 4;
+  string recipient_id = 5;
+  string source_id = 6;
+  string at = 7;
+  optional string expires_at = 8;
+  optional string line_id = 9;
+  optional uint32 fulfillment_version = 10;
+  optional uint32 revision = 11;
+}
+
+message InboxQuery {
+  string link_id = 1;
+  uint32 limit = 2;
+  optional string before = 3;
+  optional bool unread = 4;
+}
+
+message Notice {
+  string kind = 1;
+  string link_id = 2;
+  string site_id = 3;
+  string order_id = 4;
+  string recipient_id = 5;
+  string source_id = 6;
+  string at = 7;
+  optional string expires_at = 8;
+  optional string line_id = 9;
+  optional uint32 fulfillment_version = 10;
+  optional uint32 revision = 11;
+  string id = 12;
+  optional string read_at = 13;
+}
+
+message InboxPage {
+  repeated Notice items = 1;
+  optional string next = 2;
+}
+
+message NoticeKey {
+  string link_id = 1;
+  string id = 2;
+}
+
+message NoticeSettings {
+  repeated string muted = 1;
+}
+
+message NoticeAck {
+  bool ok = 1;
+}

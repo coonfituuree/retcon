@@ -22,6 +22,17 @@ if (!existsSync(privatePath)) {
   writeFileSync(privatePath, privateKey, { flag: 'wx', mode: 0o600 });
   writeFileSync(publicPath, publicKey, { flag: 'wx', mode: 0o644 });
 }
+const supportRpcKeys = [
+  'DOCUMENTS_RPC_SECRET',
+  'NOTIFICATIONS_RPC_SECRET',
+  'DOCUMENTS_COMMERCE_RPC_SECRET',
+  'COMMERCE_NOTIFICATIONS_RPC_SECRET',
+  'DOCUMENTS_NOTIFICATIONS_RPC_SECRET',
+  'TRACKING_NOTIFICATIONS_RPC_SECRET',
+  'NOTIFICATIONS_REGISTRY_RPC_SECRET',
+  'NOTIFICATIONS_TRACKING_RPC_SECRET',
+  'NOTIFICATIONS_INVENTORY_RPC_SECRET',
+];
 if (!existsSync(envPath)) {
   const secret = () => randomBytes(24).toString('hex');
   let env = readFileSync(path.join(root, '.env.example'), 'utf8');
@@ -33,6 +44,8 @@ if (!existsSync(envPath)) {
     'settlements',
     'logistics',
     'tracking',
+    'documents',
+    'notifications',
   ]) {
     const password = secret();
     env = env.replace(
@@ -85,6 +98,16 @@ if (!existsSync(envPath)) {
     'replace-with-generated-tracking-logistics-secret',
     randomBytes(32).toString('hex'),
   );
+  for (const name of supportRpcKeys) {
+    const marker =
+      'replace-with-generated-' +
+      name
+        .replace(/_RPC_SECRET$/, '')
+        .toLowerCase()
+        .replaceAll('_', '-') +
+      '-secret';
+    env = env.replace(marker, randomBytes(32).toString('hex'));
+  }
   writeFileSync(envPath, env, { flag: 'wx', mode: 0o600 });
 }
 
@@ -98,6 +121,30 @@ const settlementsPassword = existing.SETTLEMENTS_DB_PASSWORD ?? randomBytes(24).
 const logisticsPassword = existing.LOGISTICS_DB_PASSWORD ?? randomBytes(24).toString('hex');
 const trackingPassword = existing.TRACKING_DB_PASSWORD ?? randomBytes(24).toString('hex');
 const additions = {
+  ...Object.fromEntries(supportRpcKeys.map((key) => [key, randomBytes(32).toString('hex')])),
+  ...Object.fromEntries(
+    [
+      'DOCUMENTS_GRPC_BIND',
+      'NOTIFICATIONS_GRPC_BIND',
+      'DOCUMENTS_COMMERCE_GRPC_TARGET',
+      'NOTICES_GRPC_TARGET',
+      'NOTIFICATIONS_REGISTRY_GRPC_TARGET',
+      'NOTIFICATIONS_TRACKING_GRPC_TARGET',
+      'NOTIFICATIONS_INVENTORY_GRPC_TARGET',
+    ].map((key) => [key, defaults[key]]),
+  ),
+  ...Object.fromEntries(
+    ['DOCUMENTS', 'NOTIFICATIONS'].flatMap((name) => {
+      const key = name + '_DB_PASSWORD';
+      const url = name + '_DATABASE_URL';
+      const password = existing[key] ?? randomBytes(24).toString('hex');
+      return [
+        [key, password],
+        [url, defaults[url].replace('replace-with-generated-secret', encodeURIComponent(password))],
+      ];
+    }),
+  ),
+
   INVENTORY_DB_PASSWORD: inventoryPassword,
   INVENTORY_DATABASE_URL: defaults.INVENTORY_DATABASE_URL.replace(
     'replace-with-generated-secret',

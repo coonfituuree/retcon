@@ -8,6 +8,8 @@ import {
   createTypeOrmOptions,
   databaseSettings,
   initializeDatabase,
+  NoticeOutbox1798675200000,
+  NoticeRelay,
   readGrpcAddress,
   readRpcKey,
 } from '@retcon/platform';
@@ -36,6 +38,10 @@ function configuration() {
   return {
     service: 'tracking',
     database: databaseSettings(url),
+    notificationsKey:
+      process.env.NOTIFICATIONS_TRACKING_RPC_SECRET === undefined
+        ? null
+        : readRpcKey('NOTIFICATIONS_TRACKING_RPC_SECRET'),
     trackingKey: readRpcKey('TRACKING_RPC_SECRET'),
     staleSeconds: setting('TRACKING_STALE_SECONDS', 60, 3600),
     shareMinutes: setting('TRACKING_SHARE_MINUTES', 30, 180),
@@ -59,7 +65,7 @@ function configuration() {
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         ...createTypeOrmOptions(config),
-        migrations: [InitialTracking1798588800001],
+        migrations: [InitialTracking1798588800001, NoticeOutbox1798675200000],
       }),
       dataSourceFactory: (options) => initializeDatabase('tracking', options),
     }),
@@ -80,6 +86,6 @@ function configuration() {
     ]),
   ],
   controllers: [TrackingController],
-  providers: [TripAccess, TrackingService],
+  providers: [NoticeRelay, TripAccess, TrackingService],
 })
 export class AppModule {}

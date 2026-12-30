@@ -1,3 +1,4 @@
+import { notificationsInventoryContext } from '@retcon/contracts';
 import { status } from '@grpc/grpc-js';
 import type { Metadata } from '@grpc/grpc-js';
 import { Controller } from '@nestjs/common';
@@ -56,8 +57,23 @@ export class InventoryController {
     return this.queries.receipts(actor, input);
   }
 
+  private notificationsActor(metadata: Metadata) {
+    const values = metadata.get(notificationsInventoryContext.metadataKey);
+    if (!values.length) return null;
+    const key = this.config.get<Buffer>('notificationsKey');
+    const actor = key && verifyRpcActor(values, key, notificationsInventoryContext);
+    if (!actor)
+      throw new RpcException({
+        code: status.UNAUTHENTICATED,
+        message: 'Invalid notifications context',
+      });
+    return actor;
+  }
+
   @GrpcMethod(inventoryGrpc.service, 'GetReceiptStatuses')
   public statuses(input: ReceiptQuery, metadata: Metadata) {
+    const reader = this.notificationsActor(metadata);
+    if (reader) return this.queries.statuses(reader, input);
     const key = this.config.get<Buffer>('settlementsKey');
     const actor =
       key &&

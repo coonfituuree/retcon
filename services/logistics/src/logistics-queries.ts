@@ -137,6 +137,16 @@ export class LogisticsQueries {
       stopId: stop?.stopId,
       scheduledAt: stop?.scheduledAt,
       arrived: stop?.status === 'CURRENT',
+      linkId: stop?.linkId,
+      sellerId: stop?.sellerId,
+      siteId: stop?.siteId,
+      orders: stop
+        ? [
+            ...new Map(
+              stop.cargo.map(({ orderId, lineId }) => [orderId, { orderId, lineId }]),
+            ).values(),
+          ]
+        : [],
     };
   }
 

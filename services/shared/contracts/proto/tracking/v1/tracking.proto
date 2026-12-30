@@ -3,6 +3,7 @@ syntax = "proto3";
 package retcon.tracking.v1;
 
 service TrackingService {
+  rpc CheckApproach (ApproachCheck) returns (ApproachStatus);
   rpc ChangeSession (SessionChange) returns (SessionInfo);
   rpc IngestPositions (PositionBatch) returns (BatchResult);
   rpc GetLatest (ActiveTripKey) returns (TrackingView);
@@ -108,4 +109,16 @@ message ApproachKey {
 
 message ActiveTripKey {
   string trip_id = 1;
+}
+
+message ApproachStatus {
+  bool active = 1;
+  optional string expires_at = 2;
+}
+
+message ApproachCheck {
+  string link_id = 1;
+  string order_id = 2;
+  optional string line_id = 3;
+  string source_id = 4;
 }

@@ -7,6 +7,15 @@ export function readRpcKey(
     | 'WORKSPACE_RPC_SECRET'
     | 'REGISTRY_RPC_SECRET'
     | 'INVENTORY_RPC_SECRET'
+    | 'DOCUMENTS_RPC_SECRET'
+    | 'NOTIFICATIONS_RPC_SECRET'
+    | 'DOCUMENTS_COMMERCE_RPC_SECRET'
+    | 'COMMERCE_NOTIFICATIONS_RPC_SECRET'
+    | 'TRACKING_NOTIFICATIONS_RPC_SECRET'
+    | 'DOCUMENTS_NOTIFICATIONS_RPC_SECRET'
+    | 'NOTIFICATIONS_INVENTORY_RPC_SECRET'
+    | 'NOTIFICATIONS_REGISTRY_RPC_SECRET'
+    | 'NOTIFICATIONS_TRACKING_RPC_SECRET'
     | 'TRACKING_RPC_SECRET'
     | 'TRACKING_LOGISTICS_RPC_SECRET'
     | 'LOGISTICS_RPC_SECRET'
@@ -34,6 +43,15 @@ export function readGrpcAddress(
     | 'REGISTRY_GRPC_BIND'
     | 'BFF_REGISTRY_GRPC_TARGET'
     | 'INVENTORY_GRPC_BIND'
+    | 'DOCUMENTS_GRPC_BIND'
+    | 'NOTIFICATIONS_GRPC_BIND'
+    | 'BFF_DOCUMENTS_GRPC_TARGET'
+    | 'BFF_NOTIFICATIONS_GRPC_TARGET'
+    | 'DOCUMENTS_COMMERCE_GRPC_TARGET'
+    | 'NOTIFICATIONS_INVENTORY_GRPC_TARGET'
+    | 'NOTIFICATIONS_REGISTRY_GRPC_TARGET'
+    | 'NOTIFICATIONS_TRACKING_GRPC_TARGET'
+    | 'NOTICES_GRPC_TARGET'
     | 'TRACKING_GRPC_BIND'
     | 'BFF_TRACKING_GRPC_TARGET'
     | 'TRACKING_LOGISTICS_GRPC_TARGET'
@@ -70,7 +88,11 @@ export function readGrpcAddress(
               ? '127.0.0.1:50056'
               : name.includes('TRACKING')
                 ? '127.0.0.1:50057'
-                : '127.0.0.1:50051');
+                : name.includes('DOCUMENTS')
+                  ? '127.0.0.1:50058'
+                  : name.includes('NOTIFICATIONS') || name === 'NOTICES_GRPC_TARGET'
+                    ? '127.0.0.1:50059'
+                    : '127.0.0.1:50051');
   const match = /^(?:[a-z0-9.-]+|\[[0-9a-f:]+\]):([0-9]+)$/i.exec(address);
   const port = Number(match?.[1]);
   if (!match || port < 1 || port > 65_535) {

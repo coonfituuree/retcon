@@ -1,3 +1,5 @@
+import type { NoticeEvent } from '@retcon/contracts';
+import { queueNotices } from '@retcon/platform';
 import { randomUUID } from 'node:crypto';
 import { status } from '@grpc/grpc-js';
 import { Injectable, Logger } from '@nestjs/common';
@@ -35,8 +37,9 @@ import {
 } from './positions';
 import { TripAccess } from './trip-access';
 
+type StoredSession = SessionInfo & { shareId?: string };
 interface SessionRow {
-  info: SessionInfo;
+  info: StoredSession;
   deviceId: string;
   driverId: string;
   lastUpload: Date | null;
@@ -160,7 +163,7 @@ export class TrackingService implements OnModuleInit, OnModuleDestroy {
         if (!prior.matches) duplicate();
         return prior.result;
       }
-      let info: SessionInfo;
+      let info: StoredSession;
       if (c.action === 'START') {
         ensure(!row);
         await tx.query(
@@ -196,7 +199,23 @@ export class TrackingService implements OnModuleInit, OnModuleDestroy {
           ensure(c.stopId === scope.stopId && !scope.arrived);
           info.stopId = scope.stopId;
           info.sharedFrom = iso(now);
+          info.shareId = c.operationId;
           info.sharedUntil = iso(Math.min(now + this.shareMs, Date.parse(expiresAt)));
+          ensure(scope.linkId && scope.sellerId && scope.siteId);
+          const notices: NoticeEvent[] = [];
+          for (const order of scope.orders ?? []) {
+            notices.push({
+              kind: 'APPROACH',
+              sourceId: c.operationId,
+              at: info.sharedFrom,
+              expiresAt: info.sharedUntil,
+              linkId: scope.linkId,
+              siteId: scope.siteId,
+              recipientId: scope.sellerId,
+              ...order,
+            });
+          }
+          await queueNotices(tx, actor, ...notices);
           if (c.estimatedArrivalAt) {
             check(Date.parse(c.estimatedArrivalAt) > now && c.estimatedArrivalAt <= expiresAt);
             info.estimatedArrivalAt = c.estimatedArrivalAt;
@@ -294,20 +313,24 @@ export class TrackingService implements OnModuleInit, OnModuleDestroy {
     return this.view(scope, false);
   }
 
-  public async getApproach(actor: WorkspacePrincipal, key: ApproachKey) {
+  public async getApproach(actor: WorkspacePrincipal, key: ApproachKey, shareId?: string) {
     const scope = await this.access.resolve(actor, {
       linkId: id(key.linkId),
       orderId: id(key.orderId),
       lineId: key.lineId === undefined ? undefined : id(key.lineId),
     });
     if (scope.supplierId === actor.tenantId || !scope.stopId) missing();
-    return this.view(scope, true);
+    return this.view(scope, true, shareId);
   }
 
-  private async view(scope: TrackingScope, seller: boolean): Promise<TrackingView> {
+  private async view(
+    scope: TrackingScope,
+    seller: boolean,
+    shareId?: string,
+  ): Promise<TrackingView> {
     // Read the sharing window and its position in one snapshot. A new leg cannot reuse the preceding marker.
     const [row] = await this.db.query<
-      { info: SessionInfo; point: MapPosition | null; stopId: string | null }[]
+      { info: StoredSession; point: MapPosition | null; stopId: string | null }[]
     >(
       `
      SELECT s.info,p.point,p.stop_id AS "stopId" FROM tracking_sessions s
@@ -331,7 +354,8 @@ export class TrackingService implements OnModuleInit, OnModuleDestroy {
       expiresAt: seller ? info.sharedUntil : info.expiresAt,
     };
     if (seller) {
-      if (!shared || !info.sharedFrom) missing();
+      if (!shared || !info.sharedFrom || (shareId !== undefined && info.shareId !== shareId))
+        missing();
       if (
         !position ||
         row.stopId !== scope.stopId ||
