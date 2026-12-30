@@ -1,3 +1,7 @@
+import { NOTIFICATIONS, NotificationsClient } from './notifications/notifications.client';
+import { NotificationsController } from './notifications/notifications.controller';
+import { DOCUMENTS, DocumentsClient } from './documents/documents.client';
+import { DocumentsController } from './documents/documents.controller';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ClientsModule, Transport } from '@nestjs/microservices';
@@ -6,6 +10,8 @@ import {
   settlementsGrpc,
   logisticsGrpc,
   trackingGrpc,
+  notificationsGrpc,
+  documentsGrpc,
   commerceGrpc,
   inventoryGrpc,
   registryGrpc,
@@ -108,6 +114,32 @@ import { WorkspaceController } from './workspace.controller';
         }),
       },
       {
+        name: DOCUMENTS,
+        inject: [ConfigService],
+        useFactory: (config: ConfigService): GrpcOptions => ({
+          transport: Transport.GRPC,
+          options: {
+            package: documentsGrpc.package,
+            protoPath: documentsGrpc.protoPath,
+            url: config.getOrThrow<string>('documentsRpc.target'),
+            loader: { defaults: true },
+          },
+        }),
+      },
+      {
+        name: NOTIFICATIONS,
+        inject: [ConfigService],
+        useFactory: (config: ConfigService): GrpcOptions => ({
+          transport: Transport.GRPC,
+          options: {
+            package: notificationsGrpc.package,
+            protoPath: notificationsGrpc.protoPath,
+            url: config.getOrThrow<string>('notificationsRpc.target'),
+            loader: { defaults: true },
+          },
+        }),
+      },
+      {
         name: TRACKING,
         inject: [ConfigService],
         useFactory: (config: ConfigService): GrpcOptions => ({
@@ -144,6 +176,8 @@ import { WorkspaceController } from './workspace.controller';
     SettlementsController,
     LogisticsController,
     TrackingController,
+    NotificationsController,
+    DocumentsController,
     SyncController,
   ],
   providers: [
@@ -155,6 +189,8 @@ import { WorkspaceController } from './workspace.controller';
     SettlementsClient,
     LogisticsClient,
     TrackingClient,
+    NotificationsClient,
+    DocumentsClient,
   ],
 })
 export class AppModule {}

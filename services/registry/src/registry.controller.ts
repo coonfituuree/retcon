@@ -1,3 +1,4 @@
+import { notificationsRegistryContext } from '@retcon/contracts';
 import { status } from '@grpc/grpc-js';
 import type { Metadata } from '@grpc/grpc-js';
 import { Controller } from '@nestjs/common';
@@ -76,9 +77,22 @@ export class RegistryController {
     return this.links.list(this.actor(metadata), input);
   }
 
+  private notificationsActor(metadata: Metadata) {
+    const values = metadata.get(notificationsRegistryContext.metadataKey);
+    if (!values.length) return null;
+    const key = this.config.get<Buffer>('registryRpc.notificationsKey');
+    const actor = key && verifyRpcActor(values, key, notificationsRegistryContext);
+    if (!actor)
+      throw new RpcException({
+        code: status.UNAUTHENTICATED,
+        message: 'Invalid notifications context',
+      });
+    return actor;
+  }
+
   @GrpcMethod(registryGrpc.service, 'GetPartnerLink')
   public getPartnerLink(input: GetPartnerLinkRequest, metadata: Metadata) {
-    return this.links.get(this.readActor(metadata), input);
+    return this.links.get(this.notificationsActor(metadata) ?? this.readActor(metadata), input);
   }
 
   @GrpcMethod(registryGrpc.service, 'Check')

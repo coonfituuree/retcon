@@ -1,3 +1,4 @@
+import { documentsCommerceContext } from '@retcon/contracts';
 import { status } from '@grpc/grpc-js';
 import type { Metadata } from '@grpc/grpc-js';
 import { Controller } from '@nestjs/common';
@@ -5,6 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import { GrpcMethod, RpcException } from '@nestjs/microservices';
 import { logisticsCommerceContext, billingContext, commerceGrpc } from '@retcon/contracts';
 import type {
+  HandoverKey,
   PublishContract,
   BillingRequest,
   ContractKey,
@@ -84,9 +86,30 @@ export class CommerceController {
     return actor;
   }
 
+  private documentsActor(metadata: Metadata) {
+    const values = metadata.get(documentsCommerceContext.metadataKey);
+    if (!values.length) return null;
+    const key = this.config.get<Buffer>('documentsKey');
+    const actor = key && verifyRpcActor(values, key, documentsCommerceContext);
+    if (!actor)
+      throw new RpcException({
+        code: status.UNAUTHENTICATED,
+        message: 'Invalid documents context',
+      });
+    return actor;
+  }
+
+  @GrpcMethod(commerceGrpc.service, 'GetHandover')
+  public handover(input: HandoverKey, metadata: Metadata) {
+    const actor = this.documentsActor(metadata);
+    if (!actor)
+      throw new RpcException({ code: status.UNAUTHENTICATED, message: 'Documents required' });
+    return this.service.handover(actor, input);
+  }
+
   @GrpcMethod(commerceGrpc.service, 'GetOrder')
   public get(input: OrderKey, metadata: Metadata) {
-    return this.service.get(this.orderReader(metadata), input);
+    return this.service.get(this.documentsActor(metadata) ?? this.orderReader(metadata), input);
   }
 
   @GrpcMethod(commerceGrpc.service, 'ListOrders')

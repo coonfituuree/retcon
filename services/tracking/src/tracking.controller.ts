@@ -1,3 +1,4 @@
+import { notificationsTrackingContext } from '@retcon/contracts';
 import { status } from '@grpc/grpc-js';
 import type { Metadata } from '@grpc/grpc-js';
 import { Controller } from '@nestjs/common';
@@ -9,6 +10,7 @@ import type {
   PositionBatch,
   ActiveTripKey,
   ApproachKey,
+  ApproachCheck,
   PositionHistoryQuery,
 } from '@retcon/contracts';
 import { verifyRpcActor } from '@retcon/platform';
@@ -51,6 +53,28 @@ export class TrackingController {
   @GrpcMethod(trackingGrpc.service, 'GetLatest')
   public getLatest(input: ActiveTripKey, metadata: Metadata) {
     return this.service.getLatest(this.actor(metadata), input);
+  }
+
+  private notificationsActor(metadata: Metadata) {
+    const values = metadata.get(notificationsTrackingContext.metadataKey);
+    if (!values.length) return null;
+    const key = this.config.get<Buffer>('notificationsKey');
+    const actor = key && verifyRpcActor(values, key, notificationsTrackingContext);
+    if (!actor)
+      throw new RpcException({
+        code: status.UNAUTHENTICATED,
+        message: 'Invalid notifications context',
+      });
+    return actor;
+  }
+
+  @GrpcMethod(trackingGrpc.service, 'CheckApproach')
+  public async checkApproach(input: ApproachCheck, metadata: Metadata) {
+    const actor = this.notificationsActor(metadata);
+    if (!actor)
+      throw new RpcException({ code: status.UNAUTHENTICATED, message: 'Notifications required' });
+    const view = await this.service.getApproach(actor, input, input.sourceId);
+    return { expiresAt: view.expiresAt, active: view.status === 'LIVE' };
   }
 
   @GrpcMethod(trackingGrpc.service, 'GetApproach')

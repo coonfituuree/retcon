@@ -3,7 +3,15 @@ import type { DataSourceOptions } from 'typeorm';
 
 export async function initializeDatabase(
   service:
-    'auth' | 'registry' | 'inventory' | 'commerce' | 'settlements' | 'logistics' | 'tracking',
+    | 'auth'
+    | 'registry'
+    | 'inventory'
+    | 'commerce'
+    | 'settlements'
+    | 'logistics'
+    | 'tracking'
+    | 'documents'
+    | 'notifications',
   options?: DataSourceOptions,
 ) {
   if (!options) throw new Error('Missing TypeORM settings');

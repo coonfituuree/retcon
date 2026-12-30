@@ -250,4 +250,13 @@ message TrackingScope {
   optional string stop_id = 6;
   optional string scheduled_at = 7;
   bool arrived = 8;
+  optional string link_id = 9;
+  optional string seller_id = 10;
+  optional string site_id = 11;
+  repeated ApproachOrder orders = 12;
+}
+
+message ApproachOrder {
+  string order_id = 1;
+  string line_id = 2;
 }

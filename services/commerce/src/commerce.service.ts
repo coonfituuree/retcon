@@ -1,3 +1,5 @@
+import type { NoticeEvent } from '@retcon/contracts';
+import { queueNotices } from '@retcon/platform';
 import { randomUUID } from 'node:crypto';
 import { status } from '@grpc/grpc-js';
 import { Injectable } from '@nestjs/common';
@@ -5,6 +7,8 @@ import { orderStates } from '@retcon/contracts';
 import type {
   AppliedReceipt,
   BillingBatch,
+  HandoverKey,
+  Handover,
   BillingRequest,
   BillingDelivery,
   CommerceOrder,
@@ -114,7 +118,25 @@ export class CommerceService {
             [linkId, value.siteId, value.contractVersion, actor.tenantId, operationId],
           );
         }
-        if (event?.receipts.length) {
+        if (event?.receipts.length && 'lines' in value) {
+          const notices: NoticeEvent[] = [];
+          for (const receipt of event.receipts) {
+            if (!receipt.dueAt || receipt.returnPolicy !== 'RETURNABLE') continue;
+            for (const recipientId of [value.sellerId, value.supplierId]) {
+              notices.push({
+                kind: 'OVERDUE',
+                linkId,
+                siteId: value.siteId,
+                orderId: value.orderId,
+                recipientId,
+                sourceId: receipt.operationId,
+                at: receipt.dueAt,
+                lineId: event.lineId,
+                fulfillmentVersion: event.version,
+              });
+            }
+          }
+          await queueNotices(tx, actor, ...notices);
           await tx.query(
             `INSERT INTO commerce_receipts(tenant_id,receipt_id,link_id,order_id,line_id,version)
        SELECT $1::uuid,receipt_id,$2::uuid,$3::uuid,$4::uuid,$5::int FROM unnest($6::uuid[]) AS ids(receipt_id)`,
@@ -254,6 +276,56 @@ export class CommerceService {
   public async get(actor: WorkspacePrincipal, key: OrderKey) {
     const scope = await this.sources.scope(actor, id(key.linkId));
     return this.load(this.db.manager, scope, key.orderId);
+  }
+
+  public async handover(actor: WorkspacePrincipal, key: HandoverKey): Promise<Handover> {
+    const scope = await this.sources.scope(actor, id(key.linkId));
+    const orderId = id(key.orderId);
+    numberIn(key.fulfillmentVersion, 1, 2147483647);
+    // Read the original accepted line, even if another fulfillment followed it.
+    const [row] = await this.db.query<
+      { result: CommerceOrder; event: OrderEvent; terms: string; currency: string }[]
+    >(
+      `SELECT c.result,c.event,t.snapshot->>'terms' AS terms,t.snapshot->>'currency' AS currency
+       FROM commerce_commands c JOIN commerce_contracts t ON t.link_id=c.link_id
+         AND t.version=(c.result->>'contractVersion')::int
+       WHERE c.link_id=$1 AND c.order_id=$2 AND c.version=$3 AND c.event->>'action'='FULFILL'`,
+      [scope.link.id, orderId, key.fulfillmentVersion],
+    );
+    if (!row) missing();
+    const { result: order, event } = row;
+    site(scope, order.siteId);
+    const line = order.lines.find((item) => item.lineId === event.lineId);
+    if (!line || !event.quantity) missing();
+    const { name, code, unit, unitPriceMinor, depositMinor, returnPolicy } = line.entry;
+    return {
+      linkId: order.linkId,
+      orderId,
+      fulfillmentVersion: event.version,
+      supplierId: order.supplierId,
+      sellerId: order.sellerId,
+      sellerName: scope.link.sellerName,
+      supplierName: scope.link.supplierName,
+      siteId: order.siteId,
+      siteName: order.siteName,
+      address: order.address,
+      operationId: event.operationId,
+      acceptedAt: event.at,
+      acceptedBy: event.organizationId,
+      lineId: line.lineId,
+      direction: line.direction,
+      name,
+      code,
+      unit,
+      unitPriceMinor,
+      depositMinor,
+      returnPolicy,
+      quantity: event.quantity,
+      currency: row.currency,
+      contractVersion: order.contractVersion,
+      terms: row.terms,
+      receipts: event.receipts,
+    };
   }
 
   public async change(actor: WorkspacePrincipal, raw: OrderChange): Promise<CommerceOrder> {

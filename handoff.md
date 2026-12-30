@@ -37,6 +37,7 @@
 - `services/settlements/src/`, `services/bff/src/settlements/` — [settlements API](docs/prototype/api.md#settlements). Commerce exposes delivery history and Inventory supplies inspection evidence.
 - `services/logistics/src/`, `services/bff/src/logistics/` — [vehicles, driver assignments, ordered stops and per-order visits](docs/prototype/api.md#logistics).
 - `services/tracking/src/`, `services/bff/src/tracking/` — [GPS sessions, trip history and recipient updates](docs/prototype/api.md#tracking).
+- `services/documents/src/`, `services/notifications/src/` — [handover records](docs/prototype/api.md#documents) and [partner inbox](docs/prototype/api.md#notifications).
 - `services/bff/test/workspace.test.mjs` — reference, access and deadline checks.
 - `frontend/` — Next.js account screens on `frontend-auth`. Follow `frontend/AGENTS.md` for Feature-Sliced Design. Use `src/features/auth` and `src/widgets/account-workspace` as examples.
 - `handoff.md` — created, continuation notes.
@@ -47,10 +48,10 @@
 
 ## Resume point
 
-- The `tracking` branch starts at `3eafcfa` on `main`. Stage 8 backend code is in place. Build and runtime behavior remain unverified. Stay on the backend, skip tests and leave Docker stopped.
+- The `documents-notifications` branch starts at `2d1d40d` on `main`. Stage 9 backend code is in place. Build and runtime behavior remain unverified. Stay on the backend, skip tests and leave Docker stopped.
 
 ## Next steps
 
-1. Stage 9 covers handover documents, evidence, corrections and deduplicated notifications for deliveries, overdue returns and disputes.
+1. Stage 10 covers reporting, audit history and evaluation of offline synchronization.
 2. Schedule the Auth registration and moderator workflow separately. Allow activation only after contact.
 3. Add the companion app. Verify the two-shop scenario across devices.

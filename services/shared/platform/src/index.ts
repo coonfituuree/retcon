@@ -10,3 +10,4 @@ export * from './rpc-context';
 export * from './redis/redis.service';
 export * from './session';
 export * from './grpc-config';
+export * from './notice-outbox';

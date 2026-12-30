@@ -8,6 +8,8 @@ import {
   createTypeOrmOptions,
   databaseSettings,
   initializeDatabase,
+  NoticeOutbox1798675200000,
+  NoticeRelay,
   readGrpcAddress,
   readRpcKey,
 } from '@retcon/platform';
@@ -30,6 +32,10 @@ function configuration() {
   return {
     service: 'commerce',
     database: databaseSettings(url),
+    documentsKey:
+      process.env.DOCUMENTS_COMMERCE_RPC_SECRET === undefined
+        ? null
+        : readRpcKey('DOCUMENTS_COMMERCE_RPC_SECRET'),
     logisticsKey:
       process.env.LOGISTICS_COMMERCE_RPC_SECRET === undefined
         ? null
@@ -62,7 +68,11 @@ function configuration() {
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         ...createTypeOrmOptions(config),
-        migrations: [InitialCommerce1798243200000, BillingOutbox1798502400000],
+        migrations: [
+          InitialCommerce1798243200000,
+          BillingOutbox1798502400000,
+          NoticeOutbox1798675200000,
+        ],
       }),
       dataSourceFactory: (options) => initializeDatabase('commerce', options),
     }),
@@ -96,6 +106,6 @@ function configuration() {
     ]),
   ],
   controllers: [CommerceController],
-  providers: [CommerceSources, CommerceService],
+  providers: [NoticeRelay, CommerceSources, CommerceService],
 })
 export class AppModule {}

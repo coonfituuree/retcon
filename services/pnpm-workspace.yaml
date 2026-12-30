@@ -7,6 +7,8 @@ packages:
   - settlements
   - logistics
   - tracking
+  - documents
+  - notifications
   - shared/*
 injectWorkspacePackages: true
 syncInjectedDepsAfterScripts:
