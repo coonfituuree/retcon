@@ -431,6 +431,74 @@ Inventory and Commerce confirmation remain separate from driver reports. Reconci
 
 Use `GET /vehicles`, `GET /trips?state=PLANNED`, `GET /trips/{tripId}` and `GET /trips/{tripId}/events` for dispatch. The seller uses `GET /links/{linkId}/orders/{orderId}/visits` to see just that order's cargo, vehicle plate, scheduled time and stop outcome. Lists of vehicles, trips and visits support `page` and `limit` (default 20, maximum 100).
 
+## Tracking
+
+Use the authenticated BFF under `/api/v1/tracking`. Replace the sample IDs and dates with current values. Tracking requires an `IN_TRANSIT` trip in [Logistics](#logistics).
+
+### Start and share a trip
+
+After `DEPART`, the assigned driver sends `POST /trips/{tripId}/session`. Generate a device UUID once per installation.
+
+```json
+{
+  "action": "START",
+  "operationId": "a1b43248-5dc0-4618-8df3-f587ad3e6a23",
+  "deviceId": "ca2fac42-ef6e-4b14-b18f-ba49b43d3bf9"
+}
+```
+
+Save the returned `sessionId`, `version`, `startedAt` and `expiresAt`. A trip accepts one active device for up to 24 hours. The supplier can follow the trip immediately. To share the approach with the next recipient before `ARRIVE`, send another request to the same endpoint.
+
+```json
+{
+  "action": "SHARE",
+  "operationId": "cb2ff4d5-08fa-4853-8e69-eb096881bcd5",
+  "deviceId": "ca2fac42-ef6e-4b14-b18f-ba49b43d3bf9",
+  "sessionId": "be1216d5-1edf-4297-93c2-4189e715c14e",
+  "version": 1,
+  "stopId": "ef0b0b23-82bf-40c2-871a-dd6ef8bb3a7c",
+  "estimatedArrivalAt": "2026-12-29T10:15:00+05:00"
+}
+```
+
+Each change increments the session version independently of Logistics. Use the latest version and a fresh operation UUID. Retry an unchanged command with its original UUID to recover its original response. Conflicting reuse or a stale version returns 409.
+
+The optional arrival estimate comes from the driver. `SHARE` opens a new window (30 minutes by default). `HIDE` ends customer access and `STOP` closes the session. Omit the stop and estimate for both actions. After `REPORT`, share the next stop separately.
+
+### Upload GPS readings
+
+Send `POST /trips/{tripId}/positions` with up to 50 readings. Increment the sequence within the session and preserve it through offline retries.
+
+```json
+{
+  "deviceId": "ca2fac42-ef6e-4b14-b18f-ba49b43d3bf9",
+  "sessionId": "be1216d5-1edf-4297-93c2-4189e715c14e",
+  "points": [
+    {
+      "sequence": 1,
+      "latitude": 43.238949,
+      "longitude": 76.889709,
+      "accuracyMeters": 8,
+      "observedAt": "2026-12-29T10:01:12+05:00"
+    }
+  ]
+}
+```
+
+Use timestamps with a time zone between session start and server receipt. Space new batches at least two seconds apart (429). A repeated reading returns `replay: true`. Reusing a sequence with changed data rejects the batch (409). Only `VALID` readings advance the marker. History retains `LATE`, `INACCURATE` (over 100 m) and `JUMP` (over 180 km/h after allowing for GPS error) readings.
+
+### Read a position
+
+| Caller   | GET path                                    | Result                                                                                                                                     |
+| -------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Supplier | `/trips/{tripId}/positions?page=1&limit=50` | History, newest first, up to 100 readings per page                                                                                         |
+| Supplier | `/trips/{tripId}/latest`                    | Last valid position in the active session                                                                                                  |
+| Seller   | `/links/{linkId}/orders/{orderId}/latest`   | Position rounded to three decimal places, vehicle plate and timing for this visit. Add `?lineId={lineId}` to distinguish split deliveries. |
+
+A seller sees only readings taken after sharing began. `WAITING` means there is no eligible position yet. `LIVE` can include an arrival estimate. `STALE` marks readings at least 60 seconds old by default. `ARRIVED` requires the driver's arrival action and a fresh reading. Clear the marker on 404, including after a revoked link, expired window, stop report, cancellation or trip completion.
+
+Replace `/latest` with `/stream` for server-sent events. The BFF sends a `position` event immediately and rechecks identity and access every ten seconds. On a `closed` event, close the event source and clear the marker. Treat a disconnected stream as unavailable until reauthorized.
+
 ## Email verification, recovery and 2FA
 
 With `AUTH_REQUIRE_EMAIL_VERIFICATION=true`, registration returns `verificationRequired: true` until the email is confirmed. The frontend reads the token from its email link fragment and sends `{ token }` to `POST /auth/email-confirmation`. The user then signs in. To request a new link, send `{ email }` to `POST /auth/email-confirmation/request`.

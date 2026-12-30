@@ -4,6 +4,7 @@ import { AuthSessionClient } from './auth-session.client';
 import { CommerceClient } from './commerce/commerce.client';
 import { SettlementsClient } from './settlements/settlements.client';
 import { LogisticsClient } from './logistics/logistics.client';
+import { TrackingClient } from './tracking/tracking.client';
 import { InventoryClient } from './inventory/inventory.client';
 import { RegistryClient } from './registry/registry.client';
 import { WorkspaceClient } from './workspace.client';
@@ -19,6 +20,7 @@ export class HealthController {
     private readonly commerce: CommerceClient,
     private readonly settlements: SettlementsClient,
     private readonly logistics: LogisticsClient,
+    private readonly tracking: TrackingClient,
   ) {}
 
   @Get('live')
@@ -37,6 +39,7 @@ export class HealthController {
         this.commerce.readiness(),
         this.settlements.readiness(),
         this.logistics.readiness(),
+        this.tracking.readiness(),
       ]);
       return { status: 'ok', service: 'bff' };
     } catch {

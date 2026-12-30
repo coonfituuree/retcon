@@ -11,6 +11,7 @@ service LogisticsService {
   rpc ListTrips (TripQuery) returns (TripPage);
   rpc TripHistoryLog (TripKey) returns (TripHistory);
   rpc ListVisits (VisitQuery) returns (VisitPage);
+  rpc ResolveTracking (TrackingLookup) returns (TrackingScope);
   rpc Check (HealthRequest) returns (HealthReply);
 }
 
@@ -231,4 +232,22 @@ message VisitPage {
   uint32 page = 2;
   uint32 limit = 3;
   uint32 total = 4;
+}
+
+message TrackingLookup {
+  optional string trip_id = 1;
+  optional string link_id = 2;
+  optional string order_id = 3;
+  optional string line_id = 4;
+}
+
+message TrackingScope {
+  string trip_id = 1;
+  string supplier_id = 2;
+  string driver_id = 3;
+  string plate = 4;
+  string departed_at = 5;
+  optional string stop_id = 6;
+  optional string scheduled_at = 7;
+  bool arrived = 8;
 }

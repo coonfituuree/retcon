@@ -160,9 +160,13 @@ function quantities(lines: Cargo[], command: TripAction, field: 'loaded' | 'actu
   }
 }
 
+export function nextStop(trip: Trip) {
+  return trip.stops.find((stop) => stop.status === 'PENDING' || stop.status === 'CURRENT');
+}
+
 export function progress(trip: Trip, c: TripAction) {
   const now = new Date().toISOString();
-  const next = trip.stops.find((stop) => stop.status === 'PENDING' || stop.status === 'CURRENT');
+  const next = nextStop(trip);
   switch (c.action) {
     case 'PLAN':
       ensure(trip.state === 'DRAFT');
