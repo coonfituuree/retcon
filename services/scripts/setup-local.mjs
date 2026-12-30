@@ -23,6 +23,10 @@ if (!existsSync(privatePath)) {
   writeFileSync(publicPath, publicKey, { flag: 'wx', mode: 0o644 });
 }
 const supportRpcKeys = [
+  'REPORTING_RPC_SECRET',
+  'REPORTING_INVENTORY_RPC_SECRET',
+  'REPORTING_SETTLEMENTS_RPC_SECRET',
+  'REPORTING_DOCUMENTS_RPC_SECRET',
   'DOCUMENTS_RPC_SECRET',
   'NOTIFICATIONS_RPC_SECRET',
   'DOCUMENTS_COMMERCE_RPC_SECRET',
@@ -124,6 +128,10 @@ const additions = {
   ...Object.fromEntries(supportRpcKeys.map((key) => [key, randomBytes(32).toString('hex')])),
   ...Object.fromEntries(
     [
+      'REPORTING_GRPC_BIND',
+      'REPORTING_INVENTORY_GRPC_TARGET',
+      'REPORTING_SETTLEMENTS_GRPC_TARGET',
+      'REPORTING_DOCUMENTS_GRPC_TARGET',
       'DOCUMENTS_GRPC_BIND',
       'NOTIFICATIONS_GRPC_BIND',
       'DOCUMENTS_COMMERCE_GRPC_TARGET',

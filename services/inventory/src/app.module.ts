@@ -44,6 +44,10 @@ function configuration() {
       process.env.COMMERCE_INVENTORY_RPC_SECRET === undefined
         ? null
         : readRpcKey('COMMERCE_INVENTORY_RPC_SECRET'),
+    reportingKey:
+      process.env.REPORTING_INVENTORY_RPC_SECRET === undefined
+        ? null
+        : readRpcKey('REPORTING_INVENTORY_RPC_SECRET'),
     inventoryKey: readRpcKey('INVENTORY_RPC_SECRET'),
     directory: {
       key: readRpcKey('INVENTORY_REGISTRY_RPC_SECRET'),

@@ -566,6 +566,59 @@ Document notices identify the historical decision by `orderId`, `fulfillmentVers
 
 The inbox is the only delivery channel. If a dependency is unavailable, retry the request before treating the inbox as empty.
 
+## Reporting
+
+Use an ADMIN or AUDITOR session under `/api/v1/reports`. Partner reports require an active link and a permitted site. Times must include a time zone. The interval includes `from` and excludes `to`. Its end cannot be in the future. Use UTC or encode a positive offset with `%2B`.
+
+### Period reports
+
+For a site, append one of these paths to `/api/v1/reports/links/{linkId}/sites/{siteId}`.
+
+```http
+GET /containers?from=2026-11-30T19:00:00Z&to=2026-12-29T19:00:00Z
+GET /statement?contractVersion=1&from=2026-11-30T19:00:00Z&to=2026-12-29T19:00:00Z
+```
+
+Use `/containers.csv` or `/statement.csv` with the same parameters to download UTF-8 CSV. JSON responses include the normalized period, scope and source update time.
+
+The container report groups all contracts at the site by packaging type and return policy. A returnable receipt adds one outstanding unit. Handing it to the driver keeps the obligation open until the supplier accepts the return. Non-returnable receipts count only toward received quantities. The closing balance includes disputed, returning and lost units. These categories can overlap. `over30Days` measures time since receipt independently of the contractual due date. Mean cycle hours cover returns accepted in the period, including units received earlier.
+
+The statement covers one contract version. It shows opening and closing debt, advances, allocated deposit balances, signed changes, activity by posting type and the age of unpaid charges at period end. Amounts are decimal strings in minor KZT units. Age bands start at 0, 30, 60 and 90 days after posting. `latePostings` counts deliveries accepted during the period but posted after its cutoff. A first read can synchronize older deliveries into the current journal. The posting date determines the accounting period.
+
+### Handover audit
+
+`GET /api/v1/reports/links/{linkId}/orders/{orderId}/{fulfillmentVersion}/audit` requires an issued [handover document](#documents). The timeline combines Commerce acceptance, linked stock movements, document decisions and relevant financial entries. It shows the original quantity beside the latest declared quantity. A split payment contributes only the allocation linked to this handover. Evidence checksums identify attachments retrieved through Documents.
+
+### Synchronization comparison
+
+Send `POST /api/v1/reports/sync/comparison` with the original list of warehouse `TRANSFER` intentions in submission order. Each item starts at one common version within the sample. Supply one row per distinct operation and count retries in `attempts`. Keep the request within 1,000 rows and the gateway body limit. The endpoint reads existing Inventory records without submitting movements.
+
+```json
+{
+  "samples": [
+    {
+      "operationId": "9206edd8-0f73-4c52-8eb6-9de9d1ea68fa",
+      "itemId": "11ca14ca-827c-4bf2-b410-dd5cbb1e89bd",
+      "siteId": "e6226aa2-3185-4eab-a1f8-9f417c55e89c",
+      "version": 3,
+      "observedAt": "2026-12-29T09:10:00+05:00",
+      "connected": false,
+      "attempts": 10
+    }
+  ]
+}
+```
+
+| Field                            | Interpretation                                                                                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `online`                         | B0 drops offline intentions and accepts the first connected transfer per item. Later competing requests are rejected.                      |
+| `lastWrite`                      | B1 keeps the latest observed timestamp per item. The lexicographically greatest operation UUID breaks ties. Earlier intentions are hidden. |
+| `actual`                         | Inventory's stored outcome for the current organization. `UNRECORDED` means no matching original transfer was found.                       |
+| `effects`                        | Count of actual movements for the operation and any reviewed reapplication.                                                                |
+| `captureToReceiptMs`, `reviewMs` | Differences between recorded timestamps when available. Device clock skew can affect the first value.                                      |
+
+The two controls assume valid transfers from the same initial state. A mismatch with a saved transfer's item, destination, version or stored observation time returns 409. A resolved conflict retains its original outcome and exposes its decision separately. Save the input and output with the [experiment record](../verification.md#target-project-evaluation).
+
 ## Email verification, recovery and 2FA
 
 With `AUTH_REQUIRE_EMAIL_VERIFICATION=true`, registration returns `verificationRequired: true` until the email is confirmed. The frontend reads the token from its email link fragment and sends `{ token }` to `POST /auth/email-confirmation`. The user then signs in. To request a new link, send `{ email }` to `POST /auth/email-confirmation/request`.

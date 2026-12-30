@@ -9,6 +9,7 @@ packages:
   - tracking
   - documents
   - notifications
+  - reporting
   - shared/*
 injectWorkspacePackages: true
 syncInjectedDepsAfterScripts:

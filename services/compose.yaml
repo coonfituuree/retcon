@@ -273,6 +273,7 @@ services:
     mem_limit: 256m
     build: { context: ., dockerfile: inventory/Dockerfile, target: runtime }
     environment:
+      REPORTING_INVENTORY_RPC_SECRET: ${REPORTING_INVENTORY_RPC_SECRET:?Run pnpm setup:local}
       NOTIFICATIONS_INVENTORY_RPC_SECRET: ${NOTIFICATIONS_INVENTORY_RPC_SECRET:?Run pnpm setup:local}
       NODE_ENV: ${NODE_ENV:-development}
       INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?Run pnpm setup:local}
@@ -330,6 +331,7 @@ services:
     mem_limit: 256m
     build: { context: ., dockerfile: settlements/Dockerfile, target: runtime }
     environment:
+      REPORTING_SETTLEMENTS_RPC_SECRET: ${REPORTING_SETTLEMENTS_RPC_SECRET:?Run pnpm setup:local}
       NODE_ENV: ${NODE_ENV:-development}
       SETTLEMENTS_DB_PASSWORD: ${SETTLEMENTS_DB_PASSWORD:?Run pnpm setup:local}
       SETTLEMENTS_DB_HOST: settlements-db
@@ -412,6 +414,7 @@ services:
     mem_limit: 256m
     build: { context: ., dockerfile: documents/Dockerfile, target: runtime }
     environment:
+      REPORTING_DOCUMENTS_RPC_SECRET: ${REPORTING_DOCUMENTS_RPC_SECRET:?Run pnpm setup:local}
       DOCUMENTS_NOTIFICATIONS_RPC_SECRET: ${DOCUMENTS_NOTIFICATIONS_RPC_SECRET:?Run pnpm setup:local}
       NOTICES_GRPC_TARGET: notifications:50059
       DOCUMENTS_COMMERCE_RPC_SECRET: ${DOCUMENTS_COMMERCE_RPC_SECRET:?Run pnpm setup:local}
@@ -464,6 +467,25 @@ services:
       inventory: { condition: service_healthy }
       notifications-db: { condition: service_healthy }
 
+  reporting:
+    <<: *runtime
+    mem_limit: 256m
+    build: { context: ., dockerfile: reporting/Dockerfile, target: runtime }
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      REPORTING_GRPC_BIND: 0.0.0.0:50060
+      REPORTING_RPC_SECRET: ${REPORTING_RPC_SECRET:?Run pnpm setup:local}
+      REPORTING_INVENTORY_RPC_SECRET: ${REPORTING_INVENTORY_RPC_SECRET:?Run pnpm setup:local}
+      REPORTING_INVENTORY_GRPC_TARGET: inventory:50053
+      REPORTING_SETTLEMENTS_RPC_SECRET: ${REPORTING_SETTLEMENTS_RPC_SECRET:?Run pnpm setup:local}
+      REPORTING_SETTLEMENTS_GRPC_TARGET: settlements:50055
+      REPORTING_DOCUMENTS_RPC_SECRET: ${REPORTING_DOCUMENTS_RPC_SECRET:?Run pnpm setup:local}
+      REPORTING_DOCUMENTS_GRPC_TARGET: documents:50058
+    depends_on:
+      inventory: { condition: service_healthy }
+      settlements: { condition: service_healthy }
+      documents: { condition: service_healthy }
+
   bff:
     <<: *runtime
     mem_limit: 256m
@@ -485,6 +507,9 @@ services:
       SETTLEMENTS_RPC_SECRET: ${SETTLEMENTS_RPC_SECRET:?Run pnpm setup:local}
       BFF_LOGISTICS_GRPC_TARGET: logistics:50056
       LOGISTICS_RPC_SECRET: ${LOGISTICS_RPC_SECRET:?Run pnpm setup:local}
+      REPORTING_RPC_SECRET: ${REPORTING_RPC_SECRET:?Run pnpm setup:local}
+      BFF_REPORTING_GRPC_TARGET: reporting:50060
+      BFF_REPORTING_TIMEOUT_MS: ${BFF_REPORTING_TIMEOUT_MS:-18000}
       BFF_DOCUMENTS_GRPC_TARGET: documents:50058
       DOCUMENTS_RPC_SECRET: ${DOCUMENTS_RPC_SECRET:?Run pnpm setup:local}
       BFF_DOCUMENTS_TIMEOUT_MS: ${BFF_DOCUMENTS_TIMEOUT_MS:-10000}
@@ -514,6 +539,7 @@ services:
       tracking: { condition: service_healthy }
       documents: { condition: service_healthy }
       notifications: { condition: service_healthy }
+      reporting: { condition: service_healthy }
 
   gateway:
     <<: *runtime

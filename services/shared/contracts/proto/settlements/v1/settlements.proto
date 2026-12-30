@@ -3,6 +3,7 @@ syntax = "proto3";
 package retcon.settlements.v1;
 
 service SettlementsService {
+  rpc GetReportJournal (ReportScope) returns (ReportJournal);
   rpc GetStatement (SettlementQuery) returns (Statement);
   rpc PostEntry (SettlementCommand) returns (SettlementEntry);
   rpc Check (HealthRequest) returns (HealthReply);
@@ -139,4 +140,16 @@ message Statement {
   repeated ChargeRow charges = 11;
   repeated PaymentRow payments = 12;
   repeated DepositRow deposits = 13;
+}
+
+message ReportScope {
+  string link_id = 1;
+  string site_id = 2;
+  uint32 contract_version = 3;
+}
+
+message ReportJournal {
+  repeated SettlementEntry entries = 1;
+  SettlementTotals totals = 2;
+  string as_of = 3;
 }

@@ -31,6 +31,10 @@ function configuration() {
   return {
     service: 'documents',
     database: databaseSettings(url),
+    reportingKey:
+      process.env.REPORTING_DOCUMENTS_RPC_SECRET === undefined
+        ? null
+        : readRpcKey('REPORTING_DOCUMENTS_RPC_SECRET'),
     documentsKey: readRpcKey('DOCUMENTS_RPC_SECRET'),
     commerce: {
       key: readRpcKey('DOCUMENTS_COMMERCE_RPC_SECRET'),

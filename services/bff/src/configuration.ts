@@ -12,14 +12,19 @@ function readTimeout(
     | 'BFF_COMMERCE_TIMEOUT_MS'
     | 'BFF_SETTLEMENTS_TIMEOUT_MS'
     | 'BFF_LOGISTICS_TIMEOUT_MS'
+    | 'BFF_REPORTING_TIMEOUT_MS'
     | 'BFF_DOCUMENTS_TIMEOUT_MS'
     | 'BFF_NOTIFICATIONS_TIMEOUT_MS'
     | 'BFF_TRACKING_TIMEOUT_MS',
   fallback = 2000,
 ) {
   const timeout = Number(process.env[name] ?? fallback);
-  if (!Number.isInteger(timeout) || timeout < 50 || timeout > 10_000) {
-    throw new Error(`${name} must be between 50 and 10000 milliseconds`);
+  if (
+    !Number.isInteger(timeout) ||
+    timeout < 50 ||
+    timeout > (name === 'BFF_REPORTING_TIMEOUT_MS' ? 20_000 : 10_000)
+  ) {
+    throw new Error(`${name} must be within the service timeout range`);
   }
   return timeout;
 }
@@ -71,6 +76,12 @@ export function bffConfiguration() {
       key:
         process.env.LOGISTICS_RPC_SECRET === undefined ? null : readRpcKey('LOGISTICS_RPC_SECRET'),
       timeoutMs: readTimeout('BFF_LOGISTICS_TIMEOUT_MS', 10000),
+    },
+    reportingRpc: {
+      target: readGrpcAddress('BFF_REPORTING_GRPC_TARGET'),
+      key:
+        process.env.REPORTING_RPC_SECRET === undefined ? null : readRpcKey('REPORTING_RPC_SECRET'),
+      timeoutMs: readTimeout('BFF_REPORTING_TIMEOUT_MS', 18000),
     },
     documentsRpc: {
       target: readGrpcAddress('BFF_DOCUMENTS_GRPC_TARGET'),
