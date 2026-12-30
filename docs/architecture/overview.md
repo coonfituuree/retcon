@@ -1,8 +1,8 @@
 # My backend architecture
 
-This page describes the current executable architecture. The [future microservice architecture](../future/06-target-architecture.md) describes the planned services for tracking and reporting.
+This page describes the current executable architecture. The [future microservice architecture](../future/06-target-architecture.md) describes the planned services for documents, notifications and reporting.
 
-Nginx exposes Auth and the BFF. Registry, Inventory, Commerce, Settlements and Logistics accept private gRPC calls from the BFF. Auth owns its PostgreSQL database and Redis session store. The public workspace read uses either a Redis-backed browser cookie or an RS256 Bearer JWT.
+Nginx exposes Auth and the BFF. Registry, Inventory, Commerce, Settlements, Logistics and Tracking accept private gRPC calls from the BFF. Auth owns its PostgreSQL database and Redis session store. The public workspace read uses either a Redis-backed browser cookie or an RS256 Bearer JWT.
 
 ```mermaid
 flowchart LR
@@ -21,6 +21,9 @@ flowchart LR
   Settlements -->|gRPC confirmed deliveries| Commerce
   Settlements -->|gRPC receipt status| Inventory
   BFF -->|gRPC fleet and trips| Logistics["Logistics :50056"]
+  BFF -->|gRPC positions| Tracking["Tracking :50057"]
+  Tracking -->|gRPC active trip and stop| Logistics
+  Tracking --> TrackingDB[("Tracking PostgreSQL")]
   Logistics -->|gRPC driver lookup| Auth
   Logistics -->|gRPC orders and acceptances| Commerce
   Logistics --> LogisticsDB[("Logistics PostgreSQL")]
@@ -46,6 +49,7 @@ flowchart LR
 | Inventory           | Item and lot state, reservations, QR identifiers, movements and outstanding returns   |
 | Commerce            | Contract versions, orders, partial handovers and pickup requests                      |
 | Settlements         | Charges, payment allocations, deposits, adjustments and statements                    |
+| Tracking            | Device sessions, GPS history, location quality and sharing windows                    |
 | Logistics           | Fleet, driver assignment, stop sequence, cargo and handover reports                   |
 | Registry            | Organization-scoped counterparties, sites, products and packaging types               |
 | Shared contracts    | Roles, principal claims and the versioned Protobuf contract                           |
@@ -63,6 +67,8 @@ Registry checks the signed caller against both parties and the current link stat
 [Commerce](../prototype/api.md#commerce) stores contract versions in `commerce_contracts` and orders in `commerce_orders`. Each order belongs to one partner link and site. The service locks the order, checks its version and saves the result and event in `commerce_commands` in one transaction. The unique key in `commerce_receipts` prevents applying a receiving organization's Inventory operation twice. Inventory owns physical balances.
 
 [Logistics](../prototype/api.md#logistics) serializes schedule changes per supplier and stores each plan revision with its command. A reserved order line belongs to one trip until cancellation, failed handover or reconciliation. The driver records quantities by direction. Commerce owns acceptance, and each order event can be matched once. Seller requests recheck the active link through Commerce and return only cargo for the requested order.
+
+[Tracking](../prototype/api.md#tracking) checks the active trip through Logistics on each write and read. Only the assigned driver can start a session and share the next stop. A seller requests a position by partner link and order. Logistics checks the seller, site and cargo before returning the active stop to Tracking. The seller receives a rounded position recorded after sharing began. The BFF repeats authorization on each stream update. GPS never confirms a handover.
 
 [Settlements](../prototype/api.md#settlements) groups entries by partner link, site and contract version. Commerce writes a pointer to each accepted delivery in `commerce_billing_outbox` in the same transaction as the order update. Settlements pulls batches on each statement or posting. A transaction lock serializes account updates. Each unique delivery position in `settlement_entries` records the financial effect and advances the cursor together.
 

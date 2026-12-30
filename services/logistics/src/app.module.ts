@@ -30,6 +30,10 @@ function configuration() {
   return {
     service: 'logistics',
     database: databaseSettings(url),
+    trackingKey:
+      process.env.TRACKING_LOGISTICS_RPC_SECRET === undefined
+        ? null
+        : readRpcKey('TRACKING_LOGISTICS_RPC_SECRET'),
     logisticsKey: readRpcKey('LOGISTICS_RPC_SECRET'),
     auth: {
       key: readRpcKey('LOGISTICS_AUTH_RPC_SECRET'),

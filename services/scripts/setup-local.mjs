@@ -25,7 +25,15 @@ if (!existsSync(privatePath)) {
 if (!existsSync(envPath)) {
   const secret = () => randomBytes(24).toString('hex');
   let env = readFileSync(path.join(root, '.env.example'), 'utf8');
-  for (const name of ['auth', 'registry', 'inventory', 'commerce', 'settlements', 'logistics']) {
+  for (const name of [
+    'auth',
+    'registry',
+    'inventory',
+    'commerce',
+    'settlements',
+    'logistics',
+    'tracking',
+  ]) {
     const password = secret();
     env = env.replace(
       `${name.toUpperCase()}_DB_PASSWORD=replace-with-generated-secret`,
@@ -72,6 +80,11 @@ if (!existsSync(envPath)) {
     'replace-with-generated-logistics-auth-secret',
     randomBytes(32).toString('hex'),
   );
+  env = env.replace('replace-with-generated-tracking-secret', randomBytes(32).toString('hex'));
+  env = env.replace(
+    'replace-with-generated-tracking-logistics-secret',
+    randomBytes(32).toString('hex'),
+  );
   writeFileSync(envPath, env, { flag: 'wx', mode: 0o600 });
 }
 
@@ -83,6 +96,7 @@ const inventoryPassword = existing.INVENTORY_DB_PASSWORD ?? randomBytes(24).toSt
 const commercePassword = existing.COMMERCE_DB_PASSWORD ?? randomBytes(24).toString('hex');
 const settlementsPassword = existing.SETTLEMENTS_DB_PASSWORD ?? randomBytes(24).toString('hex');
 const logisticsPassword = existing.LOGISTICS_DB_PASSWORD ?? randomBytes(24).toString('hex');
+const trackingPassword = existing.TRACKING_DB_PASSWORD ?? randomBytes(24).toString('hex');
 const additions = {
   INVENTORY_DB_PASSWORD: inventoryPassword,
   INVENTORY_DATABASE_URL: defaults.INVENTORY_DATABASE_URL.replace(
@@ -126,6 +140,15 @@ const additions = {
   LOGISTICS_COMMERCE_RPC_SECRET: randomBytes(32).toString('hex'),
   LOGISTICS_AUTH_GRPC_TARGET: defaults.LOGISTICS_AUTH_GRPC_TARGET,
   LOGISTICS_AUTH_RPC_SECRET: randomBytes(32).toString('hex'),
+  TRACKING_DB_PASSWORD: trackingPassword,
+  TRACKING_DATABASE_URL: defaults.TRACKING_DATABASE_URL.replace(
+    'replace-with-generated-secret',
+    encodeURIComponent(trackingPassword),
+  ),
+  TRACKING_GRPC_BIND: defaults.TRACKING_GRPC_BIND,
+  TRACKING_LOGISTICS_GRPC_TARGET: defaults.TRACKING_LOGISTICS_GRPC_TARGET,
+  TRACKING_RPC_SECRET: randomBytes(32).toString('hex'),
+  TRACKING_LOGISTICS_RPC_SECRET: randomBytes(32).toString('hex'),
   ...Object.fromEntries(
     Object.entries(defaults).filter(
       ([key]) =>
@@ -133,6 +156,9 @@ const additions = {
           key.startsWith(prefix),
         ) ||
         [
+          'TRACKING_STALE_SECONDS',
+          'TRACKING_SHARE_MINUTES',
+          'TRACKING_RETENTION_DAYS',
           'AUTH_REQUIRE_EMAIL_VERIFICATION',
           'AUTH_FRONTEND_URL',
           'AUTH_PUBLIC_URL',

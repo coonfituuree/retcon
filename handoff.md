@@ -18,7 +18,7 @@
 
 ## Completed
 
-- Recorded the product extension, delivery sequence and acceptance criteria FUT-29–32. Partner links have API support. Live tracking remains planned.
+- Recorded the product extension, delivery sequence and acceptance criteria FUT-29–32. Partner links have API support. Tracking exposes live location updates through the BFF.
 - Inventory has individual movements, QR labels, balances and replay protection. Runtime behavior remains unverified. Company registration with moderator review is planned only.
 - Commerce stores contract versions, orders and receipt allocations. Orders use one site and integer tiyn. Inventory records physical transfers.
 - Settlements records payments, deposit allocations, manual refunds and adjustments per site and contract version. Supplier admins post operations. Both parties can read statements.
@@ -36,6 +36,7 @@
 - `services/inventory/src/sync/`, `services/inventory/src/database/migrations/`, `services/bff/src/inventory/`, `services/shared/contracts/` — [offline uploads and conflict review](docs/prototype/api.md#offline-sync-and-conflict-review). Client persistence remains planned.
 - `services/settlements/src/`, `services/bff/src/settlements/` — [settlements API](docs/prototype/api.md#settlements). Commerce exposes delivery history and Inventory supplies inspection evidence.
 - `services/logistics/src/`, `services/bff/src/logistics/` — [vehicles, driver assignments, ordered stops and per-order visits](docs/prototype/api.md#logistics).
+- `services/tracking/src/`, `services/bff/src/tracking/` — [GPS sessions, trip history and recipient updates](docs/prototype/api.md#tracking).
 - `services/bff/test/workspace.test.mjs` — reference, access and deadline checks.
 - `frontend/` — Next.js account screens on `frontend-auth`. Follow `frontend/AGENTS.md` for Feature-Sliced Design. Use `src/features/auth` and `src/widgets/account-workspace` as examples.
 - `handoff.md` — created, continuation notes.
@@ -46,10 +47,10 @@
 
 ## Resume point
 
-- The `logistics` branch starts at `fa33ea6` on `settlements`. Stage 7 backend code is in place. Build and runtime behavior remain unverified. Stay on the backend, skip tests and leave Docker stopped.
+- The `tracking` branch starts at `3eafcfa` on `main`. Stage 8 backend code is in place. Build and runtime behavior remain unverified. Stay on the backend, skip tests and leave Docker stopped.
 
 ## Next steps
 
-1. Stage 8 is Tracking. Use the assigned driver and active trip, isolate each recipient’s position feed and stop access on completion, cancellation or revocation.
+1. Stage 9 covers handover documents, evidence, corrections and deduplicated notifications for deliveries, overdue returns and disputes.
 2. Schedule the Auth registration and moderator workflow separately. Allow activation only after contact.
 3. Add the companion app. Verify the two-shop scenario across devices.

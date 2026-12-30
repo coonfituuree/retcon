@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { tripStates } from '@retcon/contracts';
 import type {
   FleetPage,
+  TrackingLookup,
+  TrackingScope,
   FleetQuery,
   Trip,
   TripEvent,
@@ -17,6 +19,7 @@ import type {
   WorkspacePrincipal,
 } from '@retcon/contracts';
 import { DataSource } from 'typeorm';
+import { nextStop } from './route';
 import { LogisticsSources } from './logistics-sources';
 import { check, denied, id, missing, page } from './rules';
 
@@ -78,6 +81,63 @@ export class LogisticsQueries {
     );
     if (!items.length) missing();
     return { items: items.map((row) => row.event) };
+  }
+
+  // Return just the active leg to Tracking. Recheck Commerce access on every customer read.
+  public async resolveTracking(
+    actor: WorkspacePrincipal,
+    key: TrackingLookup,
+  ): Promise<TrackingScope> {
+    let trip: Trip;
+    let supplierId = actor.tenantId;
+    if (key.tripId !== undefined) {
+      check(key.linkId === undefined && key.orderId === undefined && key.lineId === undefined);
+      trip = await this.getTrip(actor, { tripId: id(key.tripId) });
+    } else {
+      check(key.linkId !== undefined && key.orderId !== undefined);
+      const order = await this.sources.order(actor, {
+        linkId: id(key.linkId),
+        orderId: id(key.orderId),
+      });
+      if (
+        order.sellerId !== actor.tenantId ||
+        (order.state !== 'CONFIRMED' && order.state !== 'PARTIAL')
+      )
+        missing();
+      supplierId = order.supplierId;
+      const lineId = key.lineId === undefined ? null : id(key.lineId);
+      const rows = await this.db.query<{ trip: Trip }[]>(
+        `
+       SELECT t.trip FROM logistics_trips t WHERE t.tenant_id=$1 AND t.state='IN_TRANSIT'
+        AND EXISTS (SELECT 1 FROM logistics_orders a WHERE a.tenant_id=t.tenant_id AND a.trip_id=t.id
+          AND a.link_id=$2 AND a.order_id=$3 AND ($4::uuid IS NULL OR a.line_id=$4))`,
+        [supplierId, order.linkId, order.orderId, lineId],
+      );
+      const candidates = rows.filter(({ trip }) => {
+        const next = nextStop(trip);
+        return (
+          next &&
+          next.linkId === order.linkId &&
+          next.sellerId === actor.tenantId &&
+          next.siteId === order.siteId &&
+          next.cargo.some((c) => c.orderId === order.orderId && (!lineId || c.lineId === lineId))
+        );
+      });
+      if (candidates.length !== 1) missing();
+      trip = candidates[0]!.trip;
+    }
+    if (trip.state !== 'IN_TRANSIT' || !trip.departedAt) missing();
+    const stop = nextStop(trip);
+    return {
+      tripId: trip.tripId,
+      supplierId,
+      driverId: trip.driverId,
+      plate: trip.vehicle.plate,
+      departedAt: trip.departedAt,
+      stopId: stop?.stopId,
+      scheduledAt: stop?.scheduledAt,
+      arrived: stop?.status === 'CURRENT',
+    };
   }
 
   public async listVisits(actor: WorkspacePrincipal, q: VisitQuery): Promise<VisitPage> {

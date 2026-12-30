@@ -13,6 +13,7 @@ export * from './sync';
 export * from './commerce';
 export * from './settlements';
 export * from './logistics';
+export * from './tracking';
 export class PrincipalDto {
   @IsUUID() sub!: string;
   @IsUUID() tenantId!: string;

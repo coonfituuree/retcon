@@ -3,9 +3,10 @@ import type { Metadata } from '@grpc/grpc-js';
 import { Controller } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GrpcMethod, RpcException } from '@nestjs/microservices';
-import { logisticsGrpc } from '@retcon/contracts';
+import { logisticsGrpc, trackingLogisticsContext } from '@retcon/contracts';
 import type {
   VehicleWrite,
+  TrackingLookup,
   FleetQuery,
   TripPlan,
   TripAction,
@@ -37,6 +38,21 @@ export class LogisticsController {
       });
     return actor;
   }
+  @GrpcMethod(logisticsGrpc.service, 'ResolveTracking')
+  public resolveTracking(input: TrackingLookup, metadata: Metadata) {
+    const key = this.config.get<Buffer>('trackingKey');
+    const actor =
+      key &&
+      verifyRpcActor(
+        metadata.get(trackingLogisticsContext.metadataKey),
+        key,
+        trackingLogisticsContext,
+      );
+    if (!actor)
+      throw new RpcException({ code: status.UNAUTHENTICATED, message: 'Invalid tracking context' });
+    return this.queries.resolveTracking(actor, input);
+  }
+
   @GrpcMethod(logisticsGrpc.service, 'Check')
   public check() {
     return this.service.check();

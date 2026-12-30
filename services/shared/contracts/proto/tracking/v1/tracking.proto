@@ -1,0 +1,111 @@
+syntax = "proto3";
+
+package retcon.tracking.v1;
+
+service TrackingService {
+  rpc ChangeSession (SessionChange) returns (SessionInfo);
+  rpc IngestPositions (PositionBatch) returns (BatchResult);
+  rpc GetLatest (ActiveTripKey) returns (TrackingView);
+  rpc GetApproach (ApproachKey) returns (TrackingView);
+  rpc ListPositions (PositionHistoryQuery) returns (PositionHistory);
+  rpc Check (HealthRequest) returns (HealthReply);
+}
+
+message HealthRequest {}
+message HealthReply { bool ready = 1; }
+
+message SessionChange {
+  string trip_id = 1;
+  string operation_id = 2;
+  string action = 3;
+  string device_id = 4;
+  optional string session_id = 5;
+  optional string stop_id = 6;
+  optional string estimated_arrival_at = 7;
+  optional uint32 version = 8;
+}
+
+message SessionInfo {
+  string session_id = 1;
+  string started_at = 2;
+  string expires_at = 3;
+  optional string stopped_at = 4;
+  optional string stop_id = 5;
+  optional string shared_from = 6;
+  optional string shared_until = 7;
+  optional string estimated_arrival_at = 8;
+  uint32 version = 9;
+}
+
+message PositionInput {
+  uint32 sequence = 1;
+  optional double latitude = 2;
+  optional double longitude = 3;
+  optional double accuracy_meters = 4;
+  string observed_at = 5;
+}
+
+message PositionBatch {
+  string trip_id = 1;
+  string session_id = 2;
+  string device_id = 3;
+  repeated PositionInput points = 4;
+}
+
+message PositionResult {
+  uint32 sequence = 1;
+  string quality = 2;
+  bool replay = 3;
+}
+
+message BatchResult {
+  repeated PositionResult items = 1;
+}
+
+message MapPosition {
+  double latitude = 1;
+  double longitude = 2;
+  double accuracy_meters = 3;
+  string observed_at = 4;
+  string received_at = 5;
+}
+
+message PositionHistoryQuery {
+  string trip_id = 1;
+  uint32 page = 2;
+  uint32 limit = 3;
+}
+
+message PositionRecord {
+  string session_id = 1;
+  uint32 sequence = 2;
+  string quality = 3;
+  MapPosition point = 4;
+}
+
+message PositionHistory {
+  repeated PositionRecord items = 1;
+  uint32 total = 2;
+  uint32 page = 3;
+  uint32 limit = 4;
+}
+
+message TrackingView {
+  string status = 1;
+  string plate = 2;
+  optional MapPosition position = 3;
+  optional string estimated_arrival_at = 4;
+  optional string scheduled_at = 5;
+  optional string expires_at = 6;
+  string as_of = 7;
+}
+
+message ApproachKey {
+  string link_id = 1;
+  string order_id = 2;
+  optional string line_id = 3;
+}
+
+message ActiveTripKey {
+  string trip_id = 1;
+}

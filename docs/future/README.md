@@ -30,7 +30,7 @@ In Retcon, they will belong to one process. An order becomes a trip, the trip ap
 
 ## What exists and what still needs to be built
 
-The [web client](../../frontend/README.md) covers sign-in, account settings, sessions and staff access. The BFF reads the organization and role from Auth over gRPC. Inventory, Commerce, Settlements and Logistics have backend APIs. Tracking and the mobile app are planned. See the [current architecture](../architecture/overview.md) for backend details.
+The [web client](../../frontend/README.md) covers sign-in, account settings, sessions and staff access. The BFF reads the organization and role from Auth over gRPC. Inventory, Commerce, Settlements, Logistics and Tracking have backend APIs. The map interface, automated arrival estimates and mobile app are planned. See the [current architecture](../architecture/overview.md) for backend details.
 
 Earlier documents limited the initial milestone to container accounting, offline operations and synchronization conflicts. This concept expands the future product: settlements and accounting support become part of the system, while the map helps organize delivery and returns. A complete ERP, tax reporting and advanced automatic fleet optimization remain separate future possibilities.
 
