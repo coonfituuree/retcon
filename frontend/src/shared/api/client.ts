@@ -82,11 +82,15 @@ export async function api<T = void>(path: string, options: Options = {}): Promis
     const detail = data?.error?.message ?? data?.error;
     const failure = new ApiError(response.status, typeof detail === "string" ? detail : "");
     if (failure.sessionExpired && window.location.pathname === "/workspace") {
-      window.location.replace("/?expired");
+      window.location.replace("/auth/login?expired");
     }
     throw failure;
   }
-  if (response.status === 204 || response.status === 202) return undefined as T;
+  if (response.status === 204) return undefined as T;
+  if (response.status === 202) {
+    const body = await response.text();
+    return (body ? JSON.parse(body) : undefined) as T;
+  }
   return response.json();
 }
 

@@ -1,19 +1,10 @@
 @import "tailwindcss";
-
-:root {
-  --ink: #123833;
-  --muted: #566c66;
-  --green: #086353;
-  --line: #d4dfda;
-  --mint: #deeee6;
-  --paper: #fcfdfb;
-  --danger: #a43226;
-}
+@import "./tokens.css";
 
 body {
   background: var(--paper);
   color: var(--ink);
-  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-ui);
   font-size: 16px;
   line-height: 1.5;
 }
@@ -52,7 +43,7 @@ button:disabled {
   opacity: 0.55;
 }
 :focus-visible {
-  outline: 3px solid #138477;
+  outline: 3px solid var(--focus);
   outline-offset: 4px;
 }
 
@@ -117,7 +108,7 @@ summary:hover,
   align-items: flex-start;
   justify-content: space-between;
   padding: clamp(2rem, 4.5vw, 5.5rem);
-  background: radial-gradient(ellipse at 42% 38%, #eff9ee, transparent 73%), #c3dfd3;
+  background: radial-gradient(ellipse at 55% 50%, #c6efdc, transparent 85%), var(--wash);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -128,9 +119,7 @@ summary:hover,
   position: absolute;
   inset: 0;
   z-index: -1;
-  background:
-    repeating-linear-gradient(19deg, #124e4014 0 1px, transparent 1px 34px),
-    repeating-linear-gradient(-26deg, #124e4014 0 1px, transparent 1px 38px);
+  background: radial-gradient(#49987a50 1px, transparent 1.3px) 0 0 / 22px 22px;
   mask-image: linear-gradient(transparent 3%, black 50%, transparent 98%);
 }
 
@@ -160,7 +149,7 @@ summary:hover,
   min-width: 0;
 }
 .sheet h1 {
-  margin-block-end: 0.65rem;
+  margin-block-end: var(--space-3);
 }
 .switch {
   text-align: center;
@@ -195,15 +184,11 @@ label,
 input:not([type="checkbox"]),
 select {
   border: 1px solid #bacbc3;
-  border-radius: 0.65rem;
+  border-radius: var(--radius-control);
   background: white;
   color: var(--ink);
   padding: 0.8rem 0.95rem;
-  font:
-    400 1rem/1.5 "Segoe UI",
-    "Helvetica Neue",
-    Arial,
-    sans-serif;
+  font: 450 1rem/1.5 var(--font-ui);
   min-width: 0;
   width: 100%;
 }
@@ -266,7 +251,7 @@ input.code {
 .secondary {
   font-weight: 600;
   padding: 0.85rem 1.28rem;
-  border-radius: 0.65rem;
+  border-radius: var(--radius-control);
   line-height: 1.45;
   transition: background 0.15s;
 }
@@ -276,7 +261,7 @@ input.code {
   background: var(--green);
 }
 .primary:hover:not(:disabled) {
-  background: #044a3f;
+  background: var(--green-hover);
 }
 .secondary {
   border: 1px solid #b3c6be;
@@ -376,19 +361,19 @@ input.code {
   height: 3rem;
 }
 
-nav {
+.workspace nav {
   display: grid;
   gap: 0.35rem;
 }
-nav button {
+.workspace nav button {
   padding: 0.72rem 1rem;
   text-align: left;
   border-radius: 0.6rem;
 }
-nav button:hover {
+.workspace nav button:hover {
   background: #e8efea;
 }
-nav [aria-current] {
+.workspace nav [aria-current] {
   color: var(--green);
   font-weight: 650;
   background: var(--mint);
@@ -450,11 +435,11 @@ nav [aria-current] {
   .identity {
     margin-bottom: 1.15rem;
   }
-  nav {
+  .workspace nav {
     display: flex;
     flex-wrap: wrap;
   }
-  nav button {
+  .workspace nav button {
     font-size: 0.94rem;
     padding: 0.65rem 0.72rem;
   }
@@ -507,4 +492,40 @@ nav [aria-current] {
 }
 input[aria-invalid="true"] {
   border-color: var(--danger);
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 54px;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  padding: 14px 23px;
+  border-radius: var(--radius-control);
+}
+.action.compact {
+  min-height: 44px;
+  font-size: 0.925rem;
+  padding: 10px 19px;
+}
+.action:hover {
+  text-decoration: none;
+}
+.action.light {
+  background: var(--paper);
+  color: var(--ink);
+}
+.action.light:hover {
+  background: var(--mint);
+}
+.action.secondary {
+  color: var(--ink);
+  border-color: #acc8bb;
+}
+.action:active,
+button.primary:active {
+  transform: translateY(1px);
 }

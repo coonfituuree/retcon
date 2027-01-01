@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Providers } from "./providers";
-import "./globals.css";
+import "@fontsource-variable/manrope";
+import "@/shared/styles";
 
 export const metadata: Metadata = {
   title: "Retcon — учёт оборотной тары",
-  description: "Личный кабинет организации в Retcon",
+  description: "Учёт тары, поставок и возвратов для поставщиков и магазинов.",
   referrer: "no-referrer",
 };
 

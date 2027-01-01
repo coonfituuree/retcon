@@ -15,21 +15,41 @@ export function RegisterForm() {
     handleSubmit,
     formState: { errors },
   } = useForm({ resolver: zodResolver(registerSchema) });
-  const { registerUser, busy, error, verificationEmail } = useRegisterMutation();
-  if (verificationEmail) return <VerifyNotice email={verificationEmail} />;
+  const { registerUser, busy, error, step, email } = useRegisterMutation();
+  if (step === "verify" && email) return <VerifyNotice email={email} />;
+  if (step === "review")
+    return (
+      <>
+        <h1>Заявка принята</h1>
+        <p>
+          Модератор свяжется с вами по телефону или почте. Войти в кабинет можно будет после
+          одобрения заявки.
+        </p>
+        <Link href="/">На главную</Link>
+        <Link href="/auth/login">Перейти ко входу</Link>
+      </>
+    );
 
   return (
     <>
       <h1>Регистрация</h1>
-      <p>Вы станете администратором новой организации.</p>
+      <p>Модератор свяжется с вами, чтобы подключить компанию.</p>
       <form method="post" noValidate onSubmit={handleSubmit((values) => registerUser(values))}>
+        <label>
+          Форма организации
+          <select {...register("legalForm")}>
+            <option>ИП</option>
+            <option>ТОО</option>
+            <option>АО</option>
+          </select>
+        </label>
         <label>
           Название организации
           <input
             {...register("organizationName")}
             autoComplete="organization"
             maxLength={160}
-            placeholder="Например, ТОО «Алма»"
+            placeholder="Например, «Алма»"
             aria-invalid={!!errors.organizationName}
           />
           {errors.organizationName && (
@@ -52,6 +72,21 @@ export function RegisterForm() {
             </span>
           )}
         </label>
+        <label>
+          Телефон для связи
+          <input
+            {...register("phone")}
+            type="tel"
+            autoComplete="tel"
+            placeholder="+7 700 000 00 00"
+            aria-invalid={!!errors.phone}
+          />
+          {errors.phone && (
+            <span className="field-error" role="alert">
+              {errors.phone.message}
+            </span>
+          )}
+        </label>
         <EmailField {...register("email")} error={errors.email?.message} />
         <PasswordField fresh {...register("password")} error={errors.password?.message} />
         <PasswordField
@@ -61,10 +96,10 @@ export function RegisterForm() {
           error={errors.passwordRepeat?.message}
         />
         <FormFeedback error={error} />
-        <Submit busy={busy}>Создать организацию</Submit>
+        <Submit busy={busy}>Отправить заявку</Submit>
       </form>
       <p className="switch">
-        Уже есть аккаунт? <Link href="/">Войти</Link>
+        Уже есть аккаунт? <Link href="/auth/login">Войти</Link>
       </p>
     </>
   );
