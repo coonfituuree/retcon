@@ -52,31 +52,31 @@ flowchart LR
 
 ## Modules and ownership
 
-| Module              | My responsibility                                                                     |
-| ------------------- | ------------------------------------------------------------------------------------- |
-| ConfigurationModule | Standard ConfigModule and validated settings                                          |
-| DatabaseModule      | TypeOrmModule.forRootAsync using ConfigService                                        |
-| AuthModule          | Registration, sessions, refresh, email verification, 2FA, recovery and Google sign-in |
-| UsersModule         | Current profile and ADMIN user creation                                               |
-| OrganizationsModule | Organization entity                                                                   |
-| PlatformModule      | HTTP middleware, logging, errors, throttling and health                               |
-| BFF                 | HTTP workspace and directory API with signed gRPC context                             |
-| Inventory           | Item and lot state, reservations, QR identifiers, movements and outstanding returns   |
-| Commerce            | Contract versions, orders, partial handovers and pickup requests                      |
-| Settlements         | Charges, payment allocations, deposits, adjustments and statements                    |
-| Documents           | Handover snapshots, revision history, decisions and evidence                          |
-| Reporting           | Period calculations, journal reconciliation and cross-service audit history           |
-| Notifications       | Deduplicated in-app notices, user settings and read times                             |
-| Tracking            | Device sessions, GPS history, location quality and sharing windows                    |
-| Logistics           | Fleet, driver assignment, stop sequence, cargo and handover reports                   |
-| Registry            | Organization-scoped counterparties, sites, products and packaging types               |
-| Shared contracts    | Roles, principal claims and the versioned Protobuf contract                           |
+| Module              | My responsibility                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| ConfigurationModule | Standard ConfigModule and validated settings                                                              |
+| DatabaseModule      | TypeOrmModule.forRootAsync using ConfigService                                                            |
+| AuthModule          | Company applications, moderation, sessions, refresh, email verification, 2FA, recovery and Google sign-in |
+| UsersModule         | Current profile and ADMIN user creation                                                                   |
+| OrganizationsModule | Organization entity                                                                                       |
+| PlatformModule      | HTTP middleware, logging, errors, throttling and health                                                   |
+| BFF                 | HTTP workspace and directory API with signed gRPC context                                                 |
+| Inventory           | Item and lot state, reservations, QR identifiers, movements and outstanding returns                       |
+| Commerce            | Contract versions, orders, partial handovers and pickup requests                                          |
+| Settlements         | Charges, payment allocations, deposits, adjustments and statements                                        |
+| Documents           | Handover snapshots, revision history, decisions and evidence                                              |
+| Reporting           | Period calculations, journal reconciliation and cross-service audit history                               |
+| Notifications       | Deduplicated in-app notices, user settings and read times                                                 |
+| Tracking            | Device sessions, GPS history, location quality and sharing windows                                        |
+| Logistics           | Fleet, driver assignment, stop sequence, cargo and handover reports                                       |
+| Registry            | Organization-scoped counterparties, sites, products and packaging types                                   |
+| Shared contracts    | Roles, principal claims and the versioned Protobuf contract                                               |
 
 ## Data
 
-The Auth database stores organizations, users, sessions, refresh_tokens, auth_challenges and oauth_accounts. A user belongs to one organization, a session to one user, and refresh records to one session. Email is globally unique in Identity.
+The Auth database stores organizations, users, sessions, refresh_tokens, auth_challenges and oauth_accounts. A user belongs to one organization, a session to one user, and refresh records to one session. Each company user email is unique across tenants.
 
-I register the organization and its ADMIN transactionally. If confirmation is required, the session starts after the user verifies the email and signs in. During refresh I lock the session row, reread the token, consume it and issue its replacement. Reuse of a consumed token revokes the family.
+Auth creates the organization, ADMIN and company_applications record in one transaction. Platform moderators use separate platform_moderators and moderator_sessions tables. Each decision adds a company_reviews entry. Sign-in requires approval and any required email verification. During refresh I lock the session row, reread the token, consume it and issue its replacement. Reuse of a consumed token revokes the family.
 
 Registry owns `registry_entries`. Only administrators can edit records. A site can refer to a counterparty within the same organization. [Partner links](../prototype/api.md#partner-links) connect a supplier's local counterparty to a seller organization. Auth checks the inviting administrator and resolves both organization names. Registry keeps their names at invitation time, the decision history in `partner_links` and the permitted sites in `partner_link_sites`.
 

@@ -1,3 +1,4 @@
+import type { LegalForm } from './company';
 import { randomUUID } from 'node:crypto';
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -18,11 +19,18 @@ export class OrganizationsService {
     return tx ? tx.getRepository(Organization) : this.organizationsRepo;
   }
 
-  public async createOrganization(name: string, tx?: EntityManager): Promise<Organization> {
+  public async createOrganization(
+    name: string,
+    legalForm: LegalForm,
+    tx: EntityManager,
+  ): Promise<Organization> {
     return this.repo(tx).save({
       id: randomUUID(),
       name: name.trim(),
-      active: true,
+      legalForm,
+      reviewStatus: 'PENDING',
+      reviewVersion: 1,
+      active: false,
     });
   }
 
@@ -48,12 +56,14 @@ export class OrganizationsService {
   }
 
   public async updateCurrent(actor: Principal, input: UpdateOrganizationDto) {
-    const organization = await this.findById(actor.tenantId);
-    if (!organization.active) throw new ForbiddenException('Organization is inactive');
+    // A profile update must never save a stale approval status over a suspension.
     if (input.name !== undefined) {
-      organization.name = input.name;
+      const updated = await this.organizationsRepo.update(
+        { id: actor.tenantId, active: true },
+        { name: input.name },
+      );
+      if (!updated.affected) throw new ForbiddenException('Organization is inactive');
     }
-    const updated = await this.organizationsRepo.save(organization);
-    return publicOrganization(updated);
+    return this.getCurrent(actor);
   }
 }

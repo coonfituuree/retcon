@@ -182,6 +182,20 @@ Express sessions use connect-redis. Credential sign-in and successful Google sig
 
 SESSION_MAX_AGE accepts durations such as 7d and sets a fixed Redis lifetime. A blank SESSION_DOMAIN creates a host-only cookie. Local HTTP uses SESSION_SECURE=false. Production requires HTTPS, secure and HttpOnly cookies and a trusted proxy that reports the request scheme. Cross-origin browser calls use credentials: "include". For a frontend on a separate site, use SESSION_SAME_SITE=none with HTTPS. For Swagger writes on localhost, include the Swagger origin in CORS_ORIGINS.
 
+## Platform moderators
+
+Let Auth apply its migrations before creating the first moderator. Run these commands from `services/` in a private terminal using the intended `AUTH_DATABASE_URL`. Choose a dedicated platform address.
+
+```sh
+pnpm moderator create reviewer@example.test
+```
+
+Save the generated password in a password manager. The command displays it once. For a running Compose installation, the equivalent command is `docker compose exec auth node scripts/moderator.mjs create reviewer@example.test`.
+
+Use `pnpm moderator disable reviewer@example.test` to block login. Use `pnpm moderator rotate reviewer@example.test` to generate a new password and enable the account again. Both operations invalidate all its bearer tokens. See the [review procedure](../prototype/api.md#company-moderation).
+
+Back up the Auth database before upgrading. The migration preserves existing access decisions as ACTIVE or SUSPENDED and clears outstanding sessions and challenges for inactive companies. Legacy entries have source LEGACY and no submitted application or legal form. New companies start in PENDING. Deploy the new registration form and response handling with Auth. Reverting this migration requires restoring a backup.
+
 ## Email, Google OAuth and reCAPTCHA
 
 | Setting                                                 | Purpose                                                                                                                        |

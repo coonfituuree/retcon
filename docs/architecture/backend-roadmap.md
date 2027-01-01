@@ -4,7 +4,7 @@ The supplier sends goods to several shops on one trip. Each shop sees its own de
 
 Auth owns identity and sessions. The BFF authenticates each request and passes signed context to the service that owns the data. Web and mobile clients share the HTTP API. Each stage adds the necessary internal gRPC contracts, migrations, configuration and public endpoints.
 
-The HTTP API covers [directories](../prototype/api.md#registry), [partner invitations](../prototype/api.md#partner-links) and [inventory](../prototype/api.md#inventory). [Stage 4](../prototype/api.md#offline-sync-and-conflict-review) adds the server side of batch synchronization and conflict review. [Stage 5](../prototype/api.md#commerce) adds contract versions, orders, partial handovers and pickup requests. [Stage 6](../prototype/api.md#settlements) adds payments, deposits and statements. [Stage 7](../prototype/api.md#logistics) adds fleet management, ordered stops and cargo reconciliation. [Stage 8](../prototype/api.md#tracking) adds driver GPS sessions, position history and live updates for the next recipient. [Stage 9](../prototype/api.md#documents) adds handover documents and [in-app notices](../prototype/api.md#notifications). [Stage 10](../prototype/api.md#reporting) adds period reports, audit history and a comparison of recorded transfers with two control models. The [evaluation](../verification.md#target-project-evaluation) still requires measured runs. Company activation is a separate Auth change.
+The HTTP API covers [directories](../prototype/api.md#registry), [partner invitations](../prototype/api.md#partner-links) and [inventory](../prototype/api.md#inventory). [Stage 4](../prototype/api.md#offline-sync-and-conflict-review) adds the server side of batch synchronization and conflict review. [Stage 5](../prototype/api.md#commerce) adds contract versions, orders, partial handovers and pickup requests. [Stage 6](../prototype/api.md#settlements) adds payments, deposits and statements. [Stage 7](../prototype/api.md#logistics) adds fleet management, ordered stops and cargo reconciliation. [Stage 8](../prototype/api.md#tracking) adds driver GPS sessions, position history and live updates for the next recipient. [Stage 9](../prototype/api.md#documents) adds handover documents and [in-app notices](../prototype/api.md#notifications). [Stage 10](../prototype/api.md#reporting) adds period reports, audit history and a comparison of recorded transfers with two control models. The [evaluation](../verification.md#target-project-evaluation) still requires measured runs. Auth handles [company activation](#company-registration-and-activation).
 
 ## Delivery order
 
@@ -23,9 +23,9 @@ The HTTP API covers [directories](../prototype/api.md#registry), [partner invita
 
 ## Company registration and activation
 
-Planned Auth workflow. The applicant enters their name and contact details, chooses ИП, ТОО or АО and provides the business name. Store the request in the platform database. A Retcon moderator contacts the applicant and activates the service after review. A new application alone grants no operational access.
+Password and Google registration both require the applicant's name, phone, business name and legal form (ИП, ТОО or АО). Auth stores the application with the first administrator. A platform moderator records contact before approval. Applicants can verify email while waiting.
 
-Keep moderation separate from a company's ADMIN role. Record who reviewed the request and when. Apply the same activation rule to password and Google registration. Decide how to migrate existing organizations before enabling the rule.
+The [moderation API](../prototype/api.md#company-moderation) records the reviewer, time and reason for each decision. Suspension revokes employee access. Existing companies retain their previous access state during migration. The client still needs the new form, pending state and moderator screens.
 
 ## Decisions for the first scenario
 

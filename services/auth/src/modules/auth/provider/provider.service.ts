@@ -2,7 +2,6 @@ import { randomBytes } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Injectable,
   ServiceUnavailableException,
   UnauthorizedException,
@@ -14,7 +13,9 @@ import type { Request } from 'express';
 import { DataSource } from 'typeorm';
 import type { EntityManager } from 'typeorm';
 import type { AuthFeatures } from '../../../config/auth-features.config';
-import { OrganizationsService } from '../../organizations/organizations.service';
+import { RegistrationService } from '../registration.service';
+import type { CompanyDto } from '../dto/company.dto';
+import { underReview } from '../../organizations/company';
 import { UsersService } from '../../users/users.service';
 import { BrowserSessionService } from '../browser-session.service';
 import { EmailConfirmationService } from '../email-confirmation/email-confirmation.service';
@@ -27,6 +28,7 @@ import type { GoogleProfile } from './google.provider';
 
 interface OAuthState {
   verifier: string;
+  company?: CompanyDto;
   link?: { userId: string; sessionId: string; securityVersion: number };
 }
 
@@ -39,16 +41,22 @@ export class ProviderService {
     private readonly google: GoogleProvider,
     private readonly browser: BrowserSessionService,
     private readonly users: UsersService,
-    private readonly organizations: OrganizationsService,
+    private readonly registration: RegistrationService,
     private readonly sessions: SessionsService,
     private readonly email: EmailConfirmationService,
     private readonly twoFactor: TwoFactorAuthService,
   ) {}
 
-  public async connect(request: Request, actor?: Principal) {
+  public startRegistration(request: Request, company: CompanyDto) {
+    if (request.get('origin') !== undefined) this.browser.assertOrigin(request);
+    this.registration.requireOpen();
+    return this.connect(request, undefined, company);
+  }
+
+  public async connect(request: Request, actor?: Principal, company?: CompanyDto) {
     const state = randomBytes(32).toString('base64url');
     const verifier = randomBytes(32).toString('base64url');
-    const data: OAuthState = { verifier };
+    const data: OAuthState = { verifier, company };
     if (actor) {
       const user = await this.users.findActiveById(actor.sub);
       if (!user?.organization?.active) throw new UnauthorizedException('User is no longer active');
@@ -82,7 +90,9 @@ export class ProviderService {
       return this.redirect('linked');
     }
     const result = await this.db.transaction(async (tx) => {
-      const user = await this.findOrCreateUser(tx, profile);
+      const identity = await this.resolveIdentity(tx, profile, data.company);
+      if (identity.kind !== 'active') return identity;
+      const user = identity.user;
       if (user.emailConfirmationRequired && !user.emailVerifiedAt)
         return { kind: 'email' as const, user };
       if (user.twoFactorEnabled) return { kind: 'mfa' as const, user };
@@ -92,6 +102,15 @@ export class ProviderService {
       };
     });
 
+    if (result.kind === 'register') return this.redirect('registrationRequired');
+    if (result.kind === 'review') {
+      if (result.user.emailConfirmationRequired && !result.user.emailVerifiedAt) {
+        await this.email.sendVerification(result.user);
+        return this.redirect('verificationRequired');
+      }
+      return this.redirect('pendingReview');
+    }
+    if (result.kind === 'inactive') return this.redirect('organizationInactive');
     if (result.kind === 'email') {
       await this.email.sendVerification(result.user);
       return this.redirect('verificationRequired');
@@ -147,45 +166,38 @@ export class ProviderService {
     return JSON.parse(stored) as OAuthState;
   }
 
-  private async findOrCreateUser(tx: EntityManager, profile: GoogleProfile) {
+  private async resolveIdentity(tx: EntityManager, profile: GoogleProfile, company?: CompanyDto) {
     const accounts = tx.getRepository(OAuthAccount);
     const account = await accounts.findOneBy({ provider: 'google', subject: profile.subject });
     if (account) {
+      const linked = await this.users.findActiveById(account.userId, tx);
+      if (!linked?.organization) throw new UnauthorizedException('Linked account is inactive');
+      if (underReview(linked.organization.reviewStatus))
+        return { kind: 'review' as const, user: linked };
+      if (!linked.organization.active) return { kind: 'inactive' as const };
       const user = await this.users.findActiveForAuth(account.userId, tx);
       if (!user) throw new UnauthorizedException('Linked account is inactive');
-      return user;
+      return { kind: 'active' as const, user };
     }
-    if (!this.config.getOrThrow<boolean>('auth.registrationEnabled')) {
-      throw new ForbiddenException('Registration disabled');
-    }
+    this.registration.requireOpen();
     if (await this.users.findByEmailForAuth(profile.email, tx)) {
       throw new ConflictException('Sign in to the existing account before linking Google');
     }
 
+    if (!company) return { kind: 'register' as const };
     const smtp = this.config.getOrThrow<AuthFeatures>('authFeatures').smtp;
     if (!profile.authoritativeEmail && !smtp) {
       throw new BadRequestException('Email confirmation is required for this Google account');
     }
-    const organization = await this.organizations.createOrganization(
-      (profile.displayName ?? profile.email).slice(0, 160),
-      tx,
-    );
-    const user = await this.users.createUserRecord(
-      {
-        tenantId: organization.id,
-        email: profile.email,
-        passwordHash: null,
-        role: 'ADMIN',
-        displayName: profile.displayName,
-        picture: profile.picture,
-        emailVerifiedAt: profile.authoritativeEmail ? new Date() : null,
-        emailConfirmationRequired: !profile.authoritativeEmail,
-      },
-      tx,
-    );
-
+    const user = await this.registration.submit(tx, company, {
+      email: profile.email,
+      passwordHash: null,
+      picture: profile.picture,
+      emailVerifiedAt: profile.authoritativeEmail ? new Date() : null,
+      emailConfirmationRequired: !profile.authoritativeEmail,
+    });
     await accounts.insert({ provider: 'google', subject: profile.subject, userId: user.id });
-    return user;
+    return { kind: 'review' as const, user };
   }
 
   private async link(link: NonNullable<OAuthState['link']>, profile: GoogleProfile) {
@@ -207,7 +219,15 @@ export class ProviderService {
   }
 
   private redirect(
-    status: 'cancelled' | 'linked' | 'verificationRequired' | 'twoFactorRequired' | 'signedIn',
+    status:
+      | 'registrationRequired'
+      | 'pendingReview'
+      | 'organizationInactive'
+      | 'cancelled'
+      | 'linked'
+      | 'verificationRequired'
+      | 'twoFactorRequired'
+      | 'signedIn',
   ) {
     const frontend = this.config.getOrThrow<AuthFeatures>('authFeatures').frontendUrl;
     const url = new URL('/auth/oauth', frontend);

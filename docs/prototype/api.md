@@ -4,7 +4,7 @@ All API paths below use the prefix `/api/v1`.
 
 | Method               | Path                  | Result                                                                       |
 | -------------------- | --------------------- | ---------------------------------------------------------------------------- |
-| POST                 | /auth/register        | Create an organization and its ADMIN                                         |
+| POST                 | /auth/register        | Submit a company application                                                 |
 | POST                 | /auth/login           | Authenticate using email and password                                        |
 | POST                 | /auth/refresh         | Rotate a refresh token                                                       |
 | POST                 | /auth/logout          | Revoke with a refresh token, or with the session cookie and a trusted Origin |
@@ -16,19 +16,76 @@ All API paths below use the prefix `/api/v1`.
 | GET / POST           | /auth/users           | List or create users in the organization as ADMIN                            |
 | GET / PATCH / DELETE | /auth/users/:id       | Read, update or deactivate an organization user as ADMIN                     |
 
-For standalone JWT clients, register or log in and send the returned `accessToken` as a Bearer token. Browser clients send requests with `credentials: 'include'` and use the session cookie. The browser origin belongs in `CORS_ORIGINS`.
+## Company registration
+
+Send the applicant's name, international phone number, business name and legal form (`ИП`, `ТОО` or `АО`). Auth creates the inactive organization, its first ADMIN and the application together. The application ID is the organization ID.
 
 ```powershell
 $base = 'http://localhost:8080/api/v1'
-$body = @{
-  organizationName = 'Demo company'
+$credentials = @{
   email = 'admin@example.test'
   password = '<replace with a password of at least 12 characters>'
-} | ConvertTo-Json
-$session = Invoke-RestMethod "$base/auth/register" -Method Post -ContentType 'application/json' -Body $body
+}
+$body = $credentials + @{
+  organizationName = 'Demo company'
+  legalForm = 'ТОО'
+  name = 'Demo applicant'
+  phone = '+77000000000'
+}
+$application = Invoke-RestMethod "$base/auth/register" -Method Post -ContentType 'application/json; charset=utf-8' -Body ($body | ConvertTo-Json)
+```
+
+HTTP 202 returns `applicationId`, `status: PENDING` and `verificationRequired`. Confirm the email if requested. A valid password login while the company is inactive returns its status without tokens or a new session. After approval, sign in separately.
+
+```powershell
+$session = Invoke-RestMethod "$base/auth/login" -Method Post -ContentType 'application/json' -Body ($credentials | ConvertTo-Json)
 $headers = @{ Authorization = "Bearer $($session.accessToken)" }
 Invoke-RestMethod "$base/auth/me" -Headers $headers
 ```
+
+Browser clients use `credentials: 'include'` and the session cookie. List the browser origin in `CORS_ORIGINS`.
+
+## Company moderation
+
+[Provision a moderator](../architecture/backend.md#platform-moderators). Use the following paths under `/auth/moderation`. The platform session is separate from all company roles.
+
+1. Send `{ email, password }` to `POST /login`. Send the returned `accessToken` as a Bearer token for up to one hour. Use the `login` action if reCAPTCHA is enabled.
+2. Open `GET /applications?status=PENDING&page=1&limit=20`. Optional filters include `legalForm` and `search` for the current or submitted company name. The maximum page size is 100.
+3. Read `GET /applications/:id` for the original contact details, verification state, version and decision history. Contact the applicant by phone or email outside Retcon.
+4. Send each decision to `POST /applications/:id/reviews`. End the session with `POST /logout` (204).
+
+For example, record a phone call and then approve the company in a second request. Keep personal details out of notes.
+
+```json
+{
+  "operationId": "0ea01413-d279-490c-b7fd-ae2005815931",
+  "version": 1,
+  "action": "CONTACT",
+  "channel": "PHONE",
+  "note": "Confirmed company details with the applicant."
+}
+```
+
+```json
+{
+  "operationId": "201ecddd-81e2-46d5-ab74-e5417d74507d",
+  "version": 2,
+  "action": "APPROVE"
+}
+```
+
+| Action  | From                 | To        |
+| ------- | -------------------- | --------- |
+| CONTACT | PENDING              | CONTACTED |
+| APPROVE | CONTACTED            | ACTIVE    |
+| REJECT  | PENDING or CONTACTED | REJECTED  |
+| REOPEN  | REJECTED             | PENDING   |
+| SUSPEND | ACTIVE               | SUSPENDED |
+| RESTORE | SUSPENDED            | ACTIVE    |
+
+Only `CONTACT` takes a channel (`PHONE` or `EMAIL`). Every action except `APPROVE` needs a note. Approval requires an active applicant and any required email verification. A moderator whose email matches the applicant's must defer to another moderator.
+
+Send the current version and a fresh UUID for each decision. An identical retry by the same moderator returns the stored event. A stale version, inconsistent retry or invalid transition returns 409. Reload the application before changing the decision. Reopen rejected applications to reuse the same email. Restoring a suspended company requires a fresh login for each employee.
 
 ## Workspace read
 
@@ -621,7 +678,7 @@ The two controls assume valid transfers from the same initial state. A mismatch 
 
 ## Email verification, recovery and 2FA
 
-With `AUTH_REQUIRE_EMAIL_VERIFICATION=true`, registration returns `verificationRequired: true` until the email is confirmed. The frontend reads the token from its email link fragment and sends `{ token }` to `POST /auth/email-confirmation`. The user then signs in. To request a new link, send `{ email }` to `POST /auth/email-confirmation/request`.
+With `AUTH_REQUIRE_EMAIL_VERIFICATION=true`, registration returns `verificationRequired: true` until the email is confirmed. The frontend reads the token from its email link fragment and sends `{ token }` to `POST /auth/email-confirmation`. The user can sign in once a moderator approves the company. To request a new link, send `{ email }` to `POST /auth/email-confirmation/request`.
 
 To change your email, send `{ email, currentPassword }` to `POST /auth/email-confirmation/change`. The password is required for password accounts. The link goes to the new address. Send its `{ token }` to `POST /auth/email-confirmation/change/confirm`, then sign in again.
 
@@ -634,5 +691,7 @@ With reCAPTCHA configured, send the v3 response in the `recaptcha` header. Use a
 ## Google OAuth
 
 Request `GET /auth/oauth/connect/google` with cookies enabled and navigate to the returned URL. The provider redirects to the backend callback and the backend redirects to `AUTH_FRONTEND_URL/auth/oauth?status=…`. For `signedIn`, read `GET /auth/me` with the cookie. For `twoFactorRequired`, send the email code to `POST /auth/oauth/complete/google` from the same browser. For `verificationRequired`, confirm the email and repeat Google sign-in.
+
+An unknown Google identity returns `registrationRequired` when registration is open. Send `{ organizationName, legalForm, name, phone }` to `POST /auth/oauth/register/google` (reCAPTCHA action `register` if configured). Open the returned URL in the same browser within ten minutes. The callback creates a pending application using the Google email. Handle `pendingReview`, `verificationRequired` and `organizationInactive` without opening a workspace.
 
 To connect Google to an existing account, sign in first and use `POST /auth/oauth/link/google`. Follow the returned URL in the same browser.

@@ -37,6 +37,8 @@ export class SessionsService extends PrincipalResolver {
     meta?: SessionMeta,
     browserOnly = false,
   ) {
+    if (!user.active || !user.organization?.active)
+      throw new UnauthorizedException('Organization is inactive');
     if (user.emailConfirmationRequired && !user.emailVerifiedAt) {
       throw new UnauthorizedException('Email confirmation required');
     }

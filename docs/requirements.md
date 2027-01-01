@@ -6,7 +6,7 @@ I treat all requirements below as mandatory for this milestone. Code availabilit
 
 | ID     | Requirement               | Acceptance criterion                                                                                        | Issue / scenario      |
 | ------ | ------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------- |
-| FR-01  | Organization registration | One transaction creates an organization, ADMIN and session; disabled registration is rejected.              | RET-9 / V-01          |
+| FR-01  | Organization registration | Create the organization, ADMIN and application together. Require contact and approval before access.        | RET-9 / V-01          |
 | FR-02  | Password login            | Active users authenticate with bcrypt; failures do not reveal whether an email exists.                      | RET-10 / V-02         |
 | FR-03  | Access-token protection   | The guard verifies RS256, issuer, audience, age and claims; invalid tokens return 401.                      | RET-11 / V-03         |
 | FR-04  | Refresh rotation          | Each refresh is consumed once; replay revokes the session family; concurrent rotation is serialized.        | RET-12 / V-04         |

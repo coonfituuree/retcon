@@ -43,7 +43,7 @@ The initial milestone covers identity, container accounting, offline capture, sy
 
 | Area                      | Current status                                                                                                                                                                                                                                                                             |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Identity backend          | Implemented: organization roles, Redis sessions, RS256 JWT, email confirmation, 2FA, password recovery and Google OAuth                                                                                                                                                                    |
+| Identity backend          | Implemented: company applications, moderator approval, organization roles, Redis sessions, RS256 JWT, email confirmation, 2FA, password recovery and Google OAuth                                                                                                                          |
 | Local backend environment | Prepared: Auth, BFF, Registry, Inventory, Commerce, Settlements, Logistics, Tracking, Documents, Notifications, Reporting, PostgreSQL, Redis and Nginx in Docker Compose, configuration examples and CI                                                                                    |
 | Workspace API             | Implemented: BFF workspace read through Auth gRPC                                                                                                                                                                                                                                          |
 | Registry                  | Organization directories for counterparties, sites, products and packaging. See the [backend plan](docs/architecture/backend-roadmap.md).                                                                                                                                                  |
@@ -133,6 +133,8 @@ Setup creates local credentials and RSA keys, preserves existing values and adds
 - Gateway health: http://localhost:8080/health
 - Logs: `docker compose logs -f auth`
 - Stop: `pnpm down` (the database volume is preserved)
+
+Before the first [registration](docs/prototype/api.md#company-registration), [provision a platform moderator](docs/architecture/backend.md#platform-moderators). New companies need contact and approval before sign-in. Use the API walkthrough while the web form awaits the new fields.
 
 For local Node.js development I use `pnpm infra:up` and `pnpm dev` instead of `pnpm up`. Auth then listens on port 3001 and BFF on port 3002. Workspace, Registry, Inventory, Commerce, Settlements, Logistics, Tracking, Documents, Notifications and Reporting gRPC listen on loopback ports 50051, 50052, 50053, 50054, 50055, 50056, 50057, 50058, 50059 and 50060 respectively. Auth Swagger is available at http://localhost:3001/docs. Full Compose does not expose Swagger. The [backend runbook](docs/architecture/backend.md) describes configuration and operational limits.
 
