@@ -78,7 +78,7 @@ export function EmailLink({ action }: { action: "reset" | "verify" | "change" })
       ) : (
         <VerificationForm token={token} change={action === "change"} />
       )}
-      <Link href="/">Перейти ко входу</Link>
+      <Link href="/auth/login">Перейти ко входу</Link>
     </>
   );
 }

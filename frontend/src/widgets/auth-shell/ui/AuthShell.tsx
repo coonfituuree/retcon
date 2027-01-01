@@ -1,28 +1,16 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { Brand } from "@/shared/ui";
+import { Brand, CrateIllustration } from "@/shared/ui";
 import "./crates.css";
-
-function Crate({ top = false }: { top?: boolean }) {
-  return (
-    <div className={top ? "crate top" : "crate"}>
-      <div className="lid" />
-      <div className="side front">
-        <span className="barcode" />
-      </div>
-      <div className="side end" />
-    </div>
-  );
-}
 
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <main className="access">
       <div className="cover">
-        <Brand />
-        <div className="illustration" aria-hidden="true">
-          <Crate />
-          <Crate top />
-        </div>
+        <Link href="/" aria-label="Retcon — главная">
+          <Brand />
+        </Link>
+        <CrateIllustration className="illustration" />
         <p>Учёт оборотной тары</p>
       </div>
       <section className="entry">

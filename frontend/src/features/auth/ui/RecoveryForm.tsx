@@ -29,7 +29,7 @@ export function RecoveryForm() {
         <FormFeedback error={request.error} />
         <Submit busy={request.isPending}>Получить ссылку</Submit>
       </form>
-      <Link href="/">Вернуться ко входу</Link>
+      <Link href="/auth/login">Вернуться ко входу</Link>
     </>
   );
 }

@@ -2,11 +2,11 @@
 
 Run `corepack pnpm install --frozen-lockfile` and `corepack pnpm dev` from `frontend/`. Open [localhost:3000](http://localhost:3000). The default local setup expects [Auth and the BFF](../docs/architecture/backend.md#local-nodejs) on ports 3001 and 3002.
 
-Registration creates an organization and its first administrator. In `/workspace`, administrators can rename the organization and manage staff. Each user can edit their profile, change sign-in settings and revoke sessions.
+The public landing page at `/` links to `/auth/login` and `/auth/register`. Registration submits a company application with a legal form, organization name and contact details. Applicants may need to verify their email. Workspace access requires moderator approval. In `/workspace`, administrators can rename the organization and manage staff. Each user can edit their profile, change sign-in settings and revoke sessions.
 
 ## Frontend structure
 
-Routes in `src/app` compose widgets and features. The sign-in form in `features/auth/ui` uses React Hook Form. Its Zod schemas and TanStack Query hooks live in `model`, and `api` contains the Auth requests. The workspace combines features with user, organization and session data from `entities`. Shared controls and HTTP transport live in `shared`. Import each slice through its public `index.ts`.
+See [the design guide](DESIGN.md) for shared styles and controls. Routes in `src/app` compose widgets and features. The landing page lives in `src/widgets/landing`. The sign-in form in `features/auth/ui` uses React Hook Form. Its Zod schemas and TanStack Query hooks live in `model`, and `api` contains the Auth requests. The workspace combines features with user, organization and session data from `entities`. Shared controls and HTTP transport live in `shared`. Import each slice through its public `index.ts`.
 
 ## Configuration
 

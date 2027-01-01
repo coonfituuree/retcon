@@ -27,6 +27,15 @@ export function OAuthCallback() {
           error={complete.error}
           submit={(values) => complete.mutate(values)}
         />
+      ) : status === "registrationRequired" ? (
+        <>
+          <p>Для входа нужна подключённая компания.</p>
+          <Link href="/auth/register">Подать заявку</Link>
+        </>
+      ) : status === "pendingReview" ? (
+        <p>Заявка на рассмотрении. Войти можно будет после одобрения модератора.</p>
+      ) : status === "organizationInactive" ? (
+        <p>Доступ компании закрыт. Уточните причину у модератора.</p>
       ) : (
         status && (
           <p>
@@ -38,7 +47,7 @@ export function OAuthCallback() {
           </p>
         )
       )}
-      <Link href="/">Вернуться ко входу</Link>
+      <Link href="/auth/login">Вернуться ко входу</Link>
     </>
   );
 }

@@ -8,7 +8,10 @@ export function VerifyNotice({ email, back }: { email: string; back?: () => void
   return (
     <>
       <h1>Подтвердите почту</h1>
-      <p>Откройте ссылку в письме для {email}, затем войдите в Retcon.</p>
+      <p>
+        Откройте ссылку в письме для {email}.{" "}
+        {!back && "Для доступа в кабинет также потребуется одобрение модератора."}
+      </p>
       <button
         className="secondary"
         disabled={resend.isPending}
@@ -25,7 +28,7 @@ export function VerifyNotice({ email, back }: { email: string; back?: () => void
           Вернуться ко входу
         </button>
       ) : (
-        <Link href="/">Вернуться ко входу</Link>
+        <Link href="/auth/login">Вернуться ко входу</Link>
       )}
     </>
   );

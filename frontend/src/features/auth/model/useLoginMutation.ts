@@ -1,10 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { authService } from "../api/auth.service";
+import { authService, type LoginStep } from "../api/auth.service";
 import type { Login } from "./schemas";
 
 export function useLoginMutation() {
-  const [step, setStep] = useState<"login" | "code" | "verify">("login");
+  const [step, setStep] = useState<LoginStep>("login");
   const mutation = useMutation({
     mutationFn: authService.login,
     onSuccess(result) {

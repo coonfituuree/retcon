@@ -48,6 +48,23 @@ export function LoginForm() {
     setCredentials(undefined);
   }
 
+  if (auth.step === "review" || auth.step === "inactive") {
+    const pending = auth.step === "review";
+    return (
+      <>
+        <h1>{pending ? "Заявка на рассмотрении" : "Доступ закрыт"}</h1>
+        <p>
+          {pending
+            ? "Войти в кабинет можно будет после одобрения заявки модератором."
+            : "Компания не подключена к Retcon. Уточните причину у модератора."}
+        </p>
+        <button type="button" className="text-button" onClick={back}>
+          Вернуться ко входу
+        </button>
+      </>
+    );
+  }
+
   if (auth.step === "verify" && credentials)
     return <VerifyNotice email={credentials.email} back={back} />;
   if (auth.step === "code" && credentials)

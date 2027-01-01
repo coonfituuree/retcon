@@ -25,6 +25,14 @@ export const codeSchema = z.object({
 export const registerSchema = z
   .object({
     name: z.string().trim().min(1, "Введите имя").max(160, "Имя слишком длинное"),
+    legalForm: z.enum(["ИП", "ТОО", "АО"]),
+    phone: z
+      .string()
+      .trim()
+      .refine(
+        (value) => /^\+[1-9]\d{7,14}$/.test(value.replace(/[ ()-]/g, "")),
+        "Укажите номер с кодом страны, например +7 700 000 00 00",
+      ),
     organizationName: z
       .string()
       .trim()

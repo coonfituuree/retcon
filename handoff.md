@@ -8,12 +8,14 @@
 - Each seller can select a supplier, see its delivery contents and track the approaching vehicle. Each supplier sees cargo by recipient across multiple stops and receives used containers back.
 - Record returnable and non-returnable packaging separately. Verify the two-shop example, partner isolation, offline retries and conflict review.
 - Keep Docker stopped unless the user requests startup. Preserve the diploma focus on offline operations and traceable corrections.
+- Every website change must ship in two local workspaces. Keep the real API integration in `frontend/` and mirror the same UI and interactions with synthetic data in `../retcon-frontend-test/frontend/`. The preview must run without Auth, BFF, databases or Docker.
 - Registration requires the applicant’s name, contact details, ИП / ТОО / АО and business name. Save applications for Retcon moderators to contact applicants and activate access. See [company activation](docs/architecture/backend-roadmap.md#company-registration-and-activation).
 
 ## Decisions
 
 - Record product decisions and suggested implementation choices separately in the [partner plan](docs/future/11-seller-supplier-plan.md).
 - Reuse Auth, the BFF and private gRPC. The existing workspace read establishes identity. Partner access requires its own scope.
+- Use the same FSD structure in both clients. Keep simulated sessions, fixtures and local mutations in the preview's data layer so the screens stay aligned.
 
 ## Completed
 
@@ -39,7 +41,8 @@
 - `services/documents/src/`, `services/notifications/src/` — [handover records](docs/prototype/api.md#documents) and [partner inbox](docs/prototype/api.md#notifications).
 - `services/reporting/src/`, `services/bff/src/reporting/` — [period reports, audit history and synchronization comparison](docs/prototype/api.md#reporting).
 - `services/bff/test/workspace.test.mjs` — reference, access and deadline checks.
-- `frontend/` — Next.js account screens on `frontend-auth`. Follow `frontend/AGENTS.md` for Feature-Sliced Design. Use `src/features/auth` and `src/widgets/account-workspace` as examples.
+- `frontend/` — main Next.js client. Follow `frontend/AGENTS.md` for Feature-Sliced Design and the local preview workflow.
+- `../retcon-frontend-test/frontend/` — standalone design preview. Preserve its local API client, disabled OAuth and demo login. Run `pnpm dev --hostname 127.0.0.1 --port 3010` in that directory.
 - `handoff.md` — created, continuation notes.
 
 ## Open issues and risks
@@ -48,10 +51,12 @@
 
 ## Resume point
 
+- `web-foundation` covers the first two website stages in both workspaces. See [design rules](frontend/DESIGN.md), the public landing page, password registration and review states. Preview data lives in sessionStorage. TypeScript and ESLint passed in both clients. Live Auth and BFF integration remains unverified.
+
 - `maintenance` includes company activation, local configuration upgrades, offline replay checks and settlement after revocation. Build, type checking and lint passed. Live integration and measurements are pending. Keep Docker stopped and skip tests unless requested.
 
 ## Next steps
 
-1. Run the [two-shop procedure](docs/two-shop-acceptance.md) when a live environment is available. Confirm frontend requirements with the maintainer before changing the web client. The current form still needs company details and approval states.
-2. Record the synchronization workload and measured outcomes during evaluation.
+1. Finish the website account flow, including Google company registration, then add the moderator application queue. Mirror all UI changes in the preview.
+2. Run the [two-shop procedure](docs/two-shop-acceptance.md) when a live environment is available. Record the synchronization workload and measured outcomes during evaluation.
 3. Add the companion app. Verify the two-shop scenario across devices.

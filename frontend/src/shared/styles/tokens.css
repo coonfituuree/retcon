@@ -1,0 +1,27 @@
+:root {
+  --font-ui: "Manrope Variable", "Segoe UI", Arial, sans-serif;
+  --ink: #112f2a;
+  --muted: #506761;
+  --green: #00775b;
+  --green-hover: #005f49;
+  --line: #d4e1db;
+  --mint: #ddf4e9;
+  --wash: #f1f7f3;
+  --paper: #fff;
+  --danger: #a43226;
+  --focus: #138477;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-section: clamp(64px, 7vw, 112px);
+  --radius-control: 12px;
+  --radius-panel: 24px;
+  --display: clamp(3rem, 5.55vw, 5.25rem);
+  --heading: clamp(2rem, 3.5vw, 3.25rem);
+  --copy: clamp(1.0625rem, 1.4vw, 1.25rem);
+  --measure: 1280px;
+  --gutter: clamp(20px, 6vw, 104px);
+}
