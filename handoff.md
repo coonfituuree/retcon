@@ -48,10 +48,10 @@
 
 ## Resume point
 
-- `company-moderation` starts at `76cca5b` on `reporting`. The backend includes stage 10 and [company activation](docs/architecture/backend-roadmap.md#company-registration-and-activation). Build and runtime behavior remain unverified. Keep Docker stopped and skip tests unless requested.
+- `maintenance` includes company activation, local configuration upgrades, offline replay checks and settlement after revocation. Build, type checking and lint passed. Live integration and measurements are pending. Keep Docker stopped and skip tests unless requested.
 
 ## Next steps
 
-1. Review the backend across services, including migrations, authentication, tenant isolation, API contracts and the two-shop workflow. The web client still needs the new registration fields, approval states and moderator screens.
+1. Run the [two-shop procedure](docs/two-shop-acceptance.md) when a live environment is available. Confirm frontend requirements with the maintainer before changing the web client. The current form still needs company details and approval states.
 2. Record the synchronization workload and measured outcomes during evaluation.
 3. Add the companion app. Verify the two-shop scenario across devices.

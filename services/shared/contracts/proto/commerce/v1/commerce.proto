@@ -199,6 +199,7 @@ message BillingBatch {
   string seller_id = 2;
   repeated BillingDelivery deliveries = 3;
   bool more = 4;
+  string link_state = 5;
 }
 
 message HandoverKey {

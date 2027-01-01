@@ -117,10 +117,10 @@ export class SyncService {
   }
 
   private async verifyPartner(actor: WorkspacePrincipal, command: InventoryCommand) {
-    if (command.linkId && (command.action === 'RECEIVE' || command.action === 'HAND_OVER')) {
-      const scope = await this.directory.scope(actor, command.linkId);
-      if (!scope.seller) missing();
-    }
+    if (!command.linkId) return;
+    const scope = await this.directory.scope(actor, command.linkId, command.siteId);
+    const seller = command.action === 'RECEIVE' || command.action === 'HAND_OVER';
+    if (seller !== scope.seller) missing();
   }
 
   public async conflicts(
@@ -140,19 +140,34 @@ export class SyncService {
       (itemId !== undefined && !isUUID(itemId))
     )
       invalid();
+    const filters = [actor.tenantId, state === 'OPEN', itemId ?? null];
+    // Authorize distinct links in batches before counting and paginating. Unlinked warehouse
+    // commands stay visible even when an unrelated partner relationship ends.
+    const candidates = `
+      FROM inventory_operations o LEFT JOIN inventory_resolutions r USING (tenant_id,conflict_id)
+      WHERE o.tenant_id=$1 AND o.conflict_id IS NOT NULL
+      AND (r.conflict_id IS NULL)=$2 AND ($3::uuid IS NULL OR (o.command->>'itemId')::uuid=$3)`;
+    const links = await this.db.query<{ id: string }[]>(
+      `SELECT DISTINCT o.command->>'linkId' AS id ${candidates}
+       AND o.command->>'linkId' IS NOT NULL`,
+      filters,
+    );
+    const active = await this.directory.activeLinks(
+      actor,
+      links.map((link) => link.id),
+    );
     const [result] = await this.db.query<{ total: number; items: ConflictSummary[] }[]>(
       `
     WITH queue AS (
       SELECT o.received_at,o.conflict_id,${summary} AS summary
-      FROM inventory_operations o LEFT JOIN inventory_resolutions r USING (tenant_id,conflict_id)
-      WHERE o.tenant_id=$1 AND o.conflict_id IS NOT NULL
-      AND (r.conflict_id IS NULL)=$2 AND ($3::uuid IS NULL OR (o.command->>'itemId')::uuid=$3)
+      ${candidates}
+      AND (o.command->>'linkId' IS NULL OR (o.command->>'linkId')::uuid=ANY($6::uuid[]))
     )
     SELECT (SELECT count(*)::int FROM queue) AS total,
       COALESCE((SELECT jsonb_agg(summary ORDER BY received_at DESC,conflict_id) FROM
         (SELECT * FROM queue ORDER BY received_at DESC,conflict_id LIMIT $4 OFFSET $5) p),'[]'::jsonb) AS items
    `,
-      [actor.tenantId, state === 'OPEN', itemId ?? null, limit, (page - 1) * limit],
+      [...filters, limit, (page - 1) * limit, active],
     );
     return { page, limit, total: result!.total, items: result!.items };
   }
@@ -202,6 +217,7 @@ export class SyncService {
         key,
       );
       if (!row) missing();
+      await this.verifyPartner(actor, row.command);
       const [saved] = await tx.query<{ decision: Resolution }[]>(
         'SELECT decision FROM inventory_resolutions WHERE tenant_id=$1 AND conflict_id=$2',
         key,

@@ -100,7 +100,7 @@ export class InventoryController {
   @GrpcMethod(inventoryGrpc.service, 'GetReceiptStatuses')
   public statuses(input: ReceiptQuery, metadata: Metadata) {
     const reader = this.notificationsActor(metadata);
-    if (reader) return this.queries.statuses(reader, input);
+    if (reader) return this.queries.statuses(reader, input, 'notifications');
     const key = this.config.get<Buffer>('settlementsKey');
     const actor =
       key &&
@@ -110,7 +110,7 @@ export class InventoryController {
         code: status.UNAUTHENTICATED,
         message: 'Invalid settlements context',
       });
-    return this.queries.statuses(actor, input);
+    return this.queries.statuses(actor, input, 'settlements');
   }
 
   @GrpcMethod(inventoryGrpc.service, 'Check')

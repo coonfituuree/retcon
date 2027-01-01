@@ -2,13 +2,21 @@ import { randomUUID } from 'node:crypto';
 import { status } from '@grpc/grpc-js';
 import { Injectable } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
-import { linkActions, linkSides, maxLinkedSites, visibleLinkStates } from '@retcon/contracts';
+import {
+  linkActions,
+  linkSides,
+  maxLinkedSites,
+  maxAccessLinks,
+  visibleLinkStates,
+} from '@retcon/contracts';
 import type {
   ChangePartnerLinkRequest,
   GetPartnerLinkRequest,
   InvitePartnerRequest,
   ListPartnerLinksRequest,
   PartnerLink,
+  PartnerAccessRequest,
+  PartnerAccess,
   PartnerLinkDetails,
   PartnerLinkPage,
   PartnerRole,
@@ -235,6 +243,31 @@ export class PartnerLinksService {
       .skip((page - 1) * limit)
       .getManyAndCount();
     return { items: links.map((link) => present(link, tenantId)), total, page, limit };
+  }
+
+  // The original site IDs remain valid for the ledger even after a site was reassigned.
+  // A cancelled invitation has no acceptance and cannot grant access to a ledger.
+  public async access(actor: WorkspacePrincipal, { linkIds }: PartnerAccessRequest) {
+    if (
+      !Array.isArray(linkIds) ||
+      !linkIds.length ||
+      linkIds.length > maxAccessLinks ||
+      linkIds.some((id) => !isUUID(id))
+    )
+      fail(status.INVALID_ARGUMENT, 'Invalid partner access request');
+    const items = await this.db.query<PartnerAccess[]>(
+      `
+      SELECT l.id AS "linkId", l.supplier_id AS "supplierId", l.seller_id AS "sellerId",
+        l.state, array_agg(s.site_id ORDER BY s.site_id) AS "siteIds"
+      FROM partner_links l JOIN partner_link_sites s ON s.link_id=l.id AND s.supplier_id=l.supplier_id
+      WHERE l.id=ANY($1::uuid[]) AND (l.supplier_id=$2 OR l.seller_id=$2)
+        AND l.accepted_at IS NOT NULL
+        AND (l.state='ACTIVE' OR (l.state='REVOKED' AND $3::boolean))
+      GROUP BY l.id
+    `,
+      [linkIds, actor.tenantId, actor.role === 'ADMIN' || actor.role === 'AUDITOR'],
+    );
+    return { items };
   }
 
   public async get(

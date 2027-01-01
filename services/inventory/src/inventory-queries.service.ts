@@ -41,7 +41,7 @@ export class InventoryQueries {
     private readonly directory: DirectoryClient,
   ) {}
 
-  private async receiptScope(actor: WorkspacePrincipal, input: ReceiptQuery) {
+  private validateReceipts(input: ReceiptQuery) {
     const { linkId, siteId, operationIds } = input;
     if (
       !isUUID(linkId) ||
@@ -53,11 +53,18 @@ export class InventoryQueries {
     ) {
       fail(status.INVALID_ARGUMENT, 'Invalid receipt query');
     }
-    return this.directory.scope(actor, linkId, siteId);
   }
 
-  public async statuses(actor: WorkspacePrincipal, input: ReceiptQuery) {
-    const scope = await this.receiptScope(actor, input);
+  public async statuses(
+    actor: WorkspacePrincipal,
+    input: ReceiptQuery,
+    caller: 'settlements' | 'notifications',
+  ) {
+    this.validateReceipts(input);
+    const scope =
+      caller === 'settlements'
+        ? await this.directory.settlementScope(actor, input.linkId, input.siteId)
+        : await this.directory.scope(actor, input.linkId, input.siteId);
     // Stop at the next dispatch. A later trip or repair cannot change the first inspection.
     const items = await this.db.query<ReceiptStatus[]>(
       `
@@ -103,7 +110,8 @@ export class InventoryQueries {
 
   public async receipts(actor: WorkspacePrincipal, input: ReceiptQuery) {
     const { linkId, siteId, operationIds } = input;
-    const scope = await this.receiptScope(actor, input);
+    this.validateReceipts(input);
+    const scope = await this.directory.scope(actor, input.linkId, input.siteId);
     // The site column retains the original partner site even after a warehouse return.
     const items = await this.db.query<InventoryReceipt[]>(
       `

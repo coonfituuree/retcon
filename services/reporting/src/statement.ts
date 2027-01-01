@@ -120,6 +120,12 @@ export function statement(q: AccountPeriod, journal: ReportJournal): AccountRepo
         changeCharge(compensations.get(e.targetId!)!, -amount);
         add('depositBalanceMinor', -amount);
         break;
+      case 'REFUND_ADVANCE': {
+        const original = payments.get(e.paymentId!);
+        consistent(original && original === purpose);
+        add(original === 'CHARGE' ? 'chargeAdvanceMinor' : 'depositAdvanceMinor', -amount);
+        break;
+      }
       case 'REFUND':
         add('depositBalanceMinor', -sum(e));
         break;

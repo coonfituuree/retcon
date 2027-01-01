@@ -127,7 +127,7 @@ pnpm setup:local
 pnpm up
 ```
 
-Setup creates local credentials and RSA keys, preserves existing values and adds missing backend integration settings to an existing environment file. The current stack starts Auth, BFF, Registry, Inventory, Commerce, Settlements, Logistics, Tracking, Documents, Notifications, Reporting, PostgreSQL, Redis and Nginx. Re-run pnpm setup:local when upgrading an existing checkout.
+Setup fills missing settings from the template and generates local credentials and RSA keys. See [configuration](docs/architecture/backend.md) for upgrades and backups. The current stack starts Auth, BFF, Registry, Inventory, Commerce, Settlements, Logistics, Tracking, Documents, Notifications, Reporting, PostgreSQL, Redis and Nginx. Re-run pnpm setup:local when upgrading an existing checkout.
 
 - API: http://localhost:8080/api/v1
 - Gateway health: http://localhost:8080/health

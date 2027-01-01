@@ -29,6 +29,8 @@ The [moderation API](../prototype/api.md#company-moderation) records the reviewe
 
 ## Decisions for the first scenario
 
+Use the [two-shop acceptance run](../two-shop-acceptance.md) to record the observed results.
+
 - A counterparty is a local record. Only an accepted link grants access to specific shared data. Employee roles and business relationships have separate scopes.
 - Supplier acceptance closes the physical obligation. The first inspection releases serviceable deposits. Confirm these rules with the pilot company before operational use.
 - Commerce records deliveries transactionally. Settlements pulls them on demand and deduplicates by outbox position.

@@ -80,7 +80,7 @@ Auth creates the organization, ADMIN and company_applications record in one tran
 
 Registry owns `registry_entries`. Only administrators can edit records. A site can refer to a counterparty within the same organization. [Partner links](../prototype/api.md#partner-links) connect a supplier's local counterparty to a seller organization. Auth checks the inviting administrator and resolves both organization names. Registry keeps their names at invitation time, the decision history in `partner_links` and the permitted sites in `partner_link_sites`.
 
-Registry checks the signed caller against both parties and the current link state on each read. Only the selected sites are shared. Revoking a link stops subsequent reads even if the caller keeps the same session. Expired invitations disappear from queries immediately. A replacement invitation marks the old row expired in the same transaction.
+Registry checks the signed caller against both parties and the current link state on each read. Only the selected sites are shared. Revoking a link stops shared operational reads even if the caller keeps the same session. The internal `GetPartnerAccess` RPC gives Inventory and Commerce original party and site IDs for accepted links. Inventory filters conflicts before pagination. Administrators and auditors retain [limited settlement access](../prototype/api.md#settlement-after-revocation) without exposing current site names or addresses. Expired invitations disappear from queries immediately. A replacement invitation marks the old row expired in the same transaction.
 
 [Commerce](../prototype/api.md#commerce) stores contract versions in `commerce_contracts` and orders in `commerce_orders`. Each order belongs to one partner link and site. The service locks the order, checks its version and saves the result and event in `commerce_commands` in one transaction. The unique key in `commerce_receipts` prevents applying a receiving organization's Inventory operation twice. Inventory owns physical balances.
 
@@ -98,7 +98,7 @@ Registry checks the signed caller against both parties and the current link stat
 
 Inventory finds the acceptance and first inspection between the original receipt and the next dispatch. Settlements keeps the inspection evidence in `settlement_inspections` and refreshes unresolved receipts. It rebuilds balances from the journal with integer arithmetic. Transfers and refunds require manual confirmation. No payment provider is connected.
 
-Inventory stores the latest state per owner and item in `inventory_items`. Each successful command appends a versioned snapshot to `inventory_movements` in the same TypeORM transaction. A row lock serializes edits. A separate transaction lock serializes retries by organization and operation ID. Registry confirms the permitted sites on partner requests. The shop sees only events for that link, with internal warehouse IDs, employee IDs and notes removed from history.
+Inventory stores the latest state per owner and item in `inventory_items`. Each successful command appends a versioned snapshot to `inventory_movements` in the same TypeORM transaction. A row lock serializes edits. A separate transaction lock serializes retries by organization and operation ID. A replay must match the author, command, device and observation time. Registry confirms the permitted sites on partner requests. The shop sees only events for that link, with internal warehouse IDs, employee IDs and notes removed from history.
 
 ### Synchronization
 

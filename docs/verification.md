@@ -33,6 +33,8 @@ pnpm audit --prod
 
 For V-01, cover both password and Google registration. Try a tenant ADMIN token on the moderation routes, approval before contact, a repeated decision and two concurrent reviews. Suspend an active organization and confirm its existing cookie and refresh token remain invalid after restoration.
 
+For cross-service acceptance I use the [two-shop procedure](two-shop-acceptance.md). It covers delivery isolation, the return of disputed crates, offline retries and settlement after revocation.
+
 For a live run I record the commit SHA, date, environment, inputs, observed responses and unresolved issues without publishing secrets. Build success does not establish transactional or concurrent behavior. I do not report user interviews, supervisor approval or performance results without their records.
 
 My release tag follows actual acceptance; an unavailable Docker run remains an explicit open check.

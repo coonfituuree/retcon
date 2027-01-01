@@ -35,15 +35,24 @@ export async function lookup(
   tenantId: string,
   operationId: string,
   command?: InventoryCommand,
+  capture?: Capture,
 ) {
   const [row] = await tx.query<Saved[]>(
     `
    SELECT o.actor_id AS "actorId",o.command,o.outcome,m.movement,
-     o.command=$3::jsonb AS matches
+     o.command=$3::jsonb
+       AND o.device_id IS NOT DISTINCT FROM $4::uuid
+       AND o.observed_at IS NOT DISTINCT FROM $5::timestamptz AS matches
    FROM inventory_operations o LEFT JOIN inventory_movements m
      ON m.actor_tenant_id=o.tenant_id AND m.operation_id=o.operation_id
    WHERE o.tenant_id=$1 AND o.operation_id=$2`,
-    [tenantId, operationId, command ?? null],
+    [
+      tenantId,
+      operationId,
+      command ?? null,
+      capture?.deviceId ?? null,
+      capture?.observedAt ?? null,
+    ],
   );
   return row;
 }

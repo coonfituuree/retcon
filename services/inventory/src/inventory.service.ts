@@ -75,7 +75,7 @@ export class InventoryService {
       await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [
         actor.tenantId + ':' + operationId,
       ]);
-      const previous = await lookup(tx, actor.tenantId, operationId, c);
+      const previous = await lookup(tx, actor.tenantId, operationId, c, capture);
       if (previous && (reviewTx || !previous.matches || previous.actorId !== actor.sub))
         fail(status.ALREADY_EXISTS, 'Operation ID already used');
       const seller = c.action === 'RECEIVE' || c.action === 'HAND_OVER';

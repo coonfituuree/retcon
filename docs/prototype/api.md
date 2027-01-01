@@ -219,7 +219,7 @@ For actual retries retain the command including its generated UUID. The example 
 
 ## Offline sync and conflict review
 
-Send `POST /api/v1/inventory/sync` after reconnecting. Use the current employee session. Keep a stable device UUID and assign a different operation UUID to each intention at capture time. Preserve both IDs and the original command across retries. The device ID identifies the source of an observation and grants no permissions.
+Send `POST /api/v1/inventory/sync` after reconnecting. Use the current employee session. Keep a stable device UUID and assign a different operation UUID to each intention at capture time. Preserve both IDs, the original command and `observedAt` across retries. The server compares observation times as UTC instants at millisecond precision. Changing the device or time, or switching between an offline observation and a direct movement with the same operation ID, counts as ID reuse. The device ID identifies the source of an observation and grants no permissions.
 
 ```json
 {
@@ -272,6 +272,8 @@ If two operators submit different transfers from version 7, the first valid tran
   "reason": "The crate was moved again after receipt."
 }
 ```
+
+Each conflict with a link ID requires that active link for list totals, details, operation lookup, dismissal and reapplication. Revocation hides these cases without deleting the original record. Warehouse-only conflicts are independent.
 
 Reapplication checks the current permissions, version and movement rules. Success records a new movement under `appliedOperationId`. A failed attempt leaves the case open. The original receipt remains `CONFLICT`. Repeating the same decision as the same administrator returns the saved decision. A different decision returns 409.
 
@@ -421,6 +423,26 @@ After a confirmed transfer, record the amount returned. This endpoint does not s
 ```
 
 After a timeout, retry the identical request as the same user. Reusing an operation ID with changed details, reusing a transfer reference for the same supplier or exceeding a balance returns 409. Invalid fields return 400, unauthorized postings return 403 and unavailable accounts or targets return 404.
+
+### Settlement after revocation
+
+Keep the original link, site and contract version. The statement returns `linkState` as `ACTIVE` or `REVOKED`. After revocation, only ADMIN and AUDITOR on the two original sides can read existing accounts and their period statements. The account must have postings or confirmed deliveries. A withdrawn invitation never qualifies.
+
+Only the supplier ADMIN may post. Allocate existing advances, refund released deposits or record a payment fully applied to existing charges. Positive adjustments and new advances are blocked. Damage and loss still require Inventory evidence. The supplier records physical returns with `RECORD_PICKUP`, `ACCEPT_RETURN` and `INSPECT`. Use the original item IDs. Shared inventory, partner orders, documents, tracking and notices remain closed.
+
+After the money is returned outside Retcon, record an unused advance with `POST /entries` on the revoked account. Use the original payment ID from the PAYMENTS view, a new operation ID and a unique bank reference.
+
+```json
+{
+  "action": "REFUND_ADVANCE",
+  "operationId": "b8eb3972-4653-4a46-9b91-98599c8b43ff",
+  "paymentId": "12bf351e-23b5-4026-bbbf-75b1c064ed56",
+  "reference": "bank-out-0043",
+  "amountMinor": "1000"
+}
+```
+
+The ledger derives the purpose from the payment and limits the refund to its available balance. Use `REFUND` for funds already allocated to a released deposit.
 
 ## Logistics
 
@@ -625,7 +647,7 @@ The inbox is the only delivery channel. If a dependency is unavailable, retry th
 
 ## Reporting
 
-Use an ADMIN or AUDITOR session under `/api/v1/reports`. Partner reports require an active link and a permitted site. Times must include a time zone. The interval includes `from` and excludes `to`. Its end cannot be in the future. Use UTC or encode a positive offset with `%2B`.
+Use an ADMIN or AUDITOR session under `/api/v1/reports`. Container and handover reports require an active link and a permitted site. Period statements also support [settlement after revocation](#settlement-after-revocation). Times must include a time zone. The interval includes `from` and excludes `to`. Its end cannot be in the future. Use UTC or encode a positive offset with `%2B`.
 
 ### Period reports
 

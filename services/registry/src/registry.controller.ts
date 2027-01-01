@@ -8,6 +8,7 @@ import { commerceRegistryContext, inventoryRegistryContext, registryGrpc } from 
 import type {
   ChangePartnerLinkRequest,
   GetPartnerLinkRequest,
+  PartnerAccessRequest,
   InvitePartnerRequest,
   ListPartnerLinksRequest,
   CreateEntryRequest,
@@ -88,6 +89,16 @@ export class RegistryController {
         message: 'Invalid notifications context',
       });
     return actor;
+  }
+
+  @GrpcMethod(registryGrpc.service, 'GetPartnerAccess')
+  public getPartnerAccess(input: PartnerAccessRequest, metadata: Metadata) {
+    if (
+      !metadata.get(inventoryRegistryContext.metadataKey).length &&
+      !metadata.get(commerceRegistryContext.metadataKey).length
+    )
+      throw new RpcException({ code: status.UNAUTHENTICATED, message: 'Internal caller required' });
+    return this.links.access(this.readActor(metadata), input);
   }
 
   @GrpcMethod(registryGrpc.service, 'GetPartnerLink')
