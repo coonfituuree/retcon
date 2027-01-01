@@ -140,6 +140,7 @@ message Statement {
   repeated ChargeRow charges = 11;
   repeated PaymentRow payments = 12;
   repeated DepositRow deposits = 13;
+  string link_state = 14;
 }
 
 message ReportScope {

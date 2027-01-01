@@ -4,7 +4,7 @@ All API paths below use the prefix `/api/v1`.
 
 | Method               | Path                  | Result                                                                       |
 | -------------------- | --------------------- | ---------------------------------------------------------------------------- |
-| POST                 | /auth/register        | Create an organization and its ADMIN                                         |
+| POST                 | /auth/register        | Submit a company application                                                 |
 | POST                 | /auth/login           | Authenticate using email and password                                        |
 | POST                 | /auth/refresh         | Rotate a refresh token                                                       |
 | POST                 | /auth/logout          | Revoke with a refresh token, or with the session cookie and a trusted Origin |
@@ -16,19 +16,76 @@ All API paths below use the prefix `/api/v1`.
 | GET / POST           | /auth/users           | List or create users in the organization as ADMIN                            |
 | GET / PATCH / DELETE | /auth/users/:id       | Read, update or deactivate an organization user as ADMIN                     |
 
-For standalone JWT clients, register or log in and send the returned `accessToken` as a Bearer token. Browser clients send requests with `credentials: 'include'` and use the session cookie. The browser origin belongs in `CORS_ORIGINS`.
+## Company registration
+
+Send the applicant's name, international phone number, business name and legal form (`ИП`, `ТОО` or `АО`). Auth creates the inactive organization, its first ADMIN and the application together. The application ID is the organization ID.
 
 ```powershell
 $base = 'http://localhost:8080/api/v1'
-$body = @{
-  organizationName = 'Demo company'
+$credentials = @{
   email = 'admin@example.test'
   password = '<replace with a password of at least 12 characters>'
-} | ConvertTo-Json
-$session = Invoke-RestMethod "$base/auth/register" -Method Post -ContentType 'application/json' -Body $body
+}
+$body = $credentials + @{
+  organizationName = 'Demo company'
+  legalForm = 'ТОО'
+  name = 'Demo applicant'
+  phone = '+77000000000'
+}
+$application = Invoke-RestMethod "$base/auth/register" -Method Post -ContentType 'application/json; charset=utf-8' -Body ($body | ConvertTo-Json)
+```
+
+HTTP 202 returns `applicationId`, `status: PENDING` and `verificationRequired`. Confirm the email if requested. A valid password login while the company is inactive returns its status without tokens or a new session. After approval, sign in separately.
+
+```powershell
+$session = Invoke-RestMethod "$base/auth/login" -Method Post -ContentType 'application/json' -Body ($credentials | ConvertTo-Json)
 $headers = @{ Authorization = "Bearer $($session.accessToken)" }
 Invoke-RestMethod "$base/auth/me" -Headers $headers
 ```
+
+Browser clients use `credentials: 'include'` and the session cookie. List the browser origin in `CORS_ORIGINS`.
+
+## Company moderation
+
+[Provision a moderator](../architecture/backend.md#platform-moderators). Use the following paths under `/auth/moderation`. The platform session is separate from all company roles.
+
+1. Send `{ email, password }` to `POST /login`. Send the returned `accessToken` as a Bearer token for up to one hour. Use the `login` action if reCAPTCHA is enabled.
+2. Open `GET /applications?status=PENDING&page=1&limit=20`. Optional filters include `legalForm` and `search` for the current or submitted company name. The maximum page size is 100.
+3. Read `GET /applications/:id` for the original contact details, verification state, version and decision history. Contact the applicant by phone or email outside Retcon.
+4. Send each decision to `POST /applications/:id/reviews`. End the session with `POST /logout` (204).
+
+For example, record a phone call and then approve the company in a second request. Keep personal details out of notes.
+
+```json
+{
+  "operationId": "0ea01413-d279-490c-b7fd-ae2005815931",
+  "version": 1,
+  "action": "CONTACT",
+  "channel": "PHONE",
+  "note": "Confirmed company details with the applicant."
+}
+```
+
+```json
+{
+  "operationId": "201ecddd-81e2-46d5-ab74-e5417d74507d",
+  "version": 2,
+  "action": "APPROVE"
+}
+```
+
+| Action  | From                 | To        |
+| ------- | -------------------- | --------- |
+| CONTACT | PENDING              | CONTACTED |
+| APPROVE | CONTACTED            | ACTIVE    |
+| REJECT  | PENDING or CONTACTED | REJECTED  |
+| REOPEN  | REJECTED             | PENDING   |
+| SUSPEND | ACTIVE               | SUSPENDED |
+| RESTORE | SUSPENDED            | ACTIVE    |
+
+Only `CONTACT` takes a channel (`PHONE` or `EMAIL`). Every action except `APPROVE` needs a note. Approval requires an active applicant and any required email verification. A moderator whose email matches the applicant's must defer to another moderator.
+
+Send the current version and a fresh UUID for each decision. An identical retry by the same moderator returns the stored event. A stale version, inconsistent retry or invalid transition returns 409. Reload the application before changing the decision. Reopen rejected applications to reuse the same email. Restoring a suspended company requires a fresh login for each employee.
 
 ## Workspace read
 
@@ -162,7 +219,7 @@ For actual retries retain the command including its generated UUID. The example 
 
 ## Offline sync and conflict review
 
-Send `POST /api/v1/inventory/sync` after reconnecting. Use the current employee session. Keep a stable device UUID and assign a different operation UUID to each intention at capture time. Preserve both IDs and the original command across retries. The device ID identifies the source of an observation and grants no permissions.
+Send `POST /api/v1/inventory/sync` after reconnecting. Use the current employee session. Keep a stable device UUID and assign a different operation UUID to each intention at capture time. Preserve both IDs, the original command and `observedAt` across retries. The server compares observation times as UTC instants at millisecond precision. Changing the device or time, or switching between an offline observation and a direct movement with the same operation ID, counts as ID reuse. The device ID identifies the source of an observation and grants no permissions.
 
 ```json
 {
@@ -215,6 +272,8 @@ If two operators submit different transfers from version 7, the first valid tran
   "reason": "The crate was moved again after receipt."
 }
 ```
+
+Each conflict with a link ID requires that active link for list totals, details, operation lookup, dismissal and reapplication. Revocation hides these cases without deleting the original record. Warehouse-only conflicts are independent.
 
 Reapplication checks the current permissions, version and movement rules. Success records a new movement under `appliedOperationId`. A failed attempt leaves the case open. The original receipt remains `CONFLICT`. Repeating the same decision as the same administrator returns the saved decision. A different decision returns 409.
 
@@ -364,6 +423,26 @@ After a confirmed transfer, record the amount returned. This endpoint does not s
 ```
 
 After a timeout, retry the identical request as the same user. Reusing an operation ID with changed details, reusing a transfer reference for the same supplier or exceeding a balance returns 409. Invalid fields return 400, unauthorized postings return 403 and unavailable accounts or targets return 404.
+
+### Settlement after revocation
+
+Keep the original link, site and contract version. The statement returns `linkState` as `ACTIVE` or `REVOKED`. After revocation, only ADMIN and AUDITOR on the two original sides can read existing accounts and their period statements. The account must have postings or confirmed deliveries. A withdrawn invitation never qualifies.
+
+Only the supplier ADMIN may post. Allocate existing advances, refund released deposits or record a payment fully applied to existing charges. Positive adjustments and new advances are blocked. Damage and loss still require Inventory evidence. The supplier records physical returns with `RECORD_PICKUP`, `ACCEPT_RETURN` and `INSPECT`. Use the original item IDs. Shared inventory, partner orders, documents, tracking and notices remain closed.
+
+After the money is returned outside Retcon, record an unused advance with `POST /entries` on the revoked account. Use the original payment ID from the PAYMENTS view, a new operation ID and a unique bank reference.
+
+```json
+{
+  "action": "REFUND_ADVANCE",
+  "operationId": "b8eb3972-4653-4a46-9b91-98599c8b43ff",
+  "paymentId": "12bf351e-23b5-4026-bbbf-75b1c064ed56",
+  "reference": "bank-out-0043",
+  "amountMinor": "1000"
+}
+```
+
+The ledger derives the purpose from the payment and limits the refund to its available balance. Use `REFUND` for funds already allocated to a released deposit.
 
 ## Logistics
 
@@ -568,7 +647,7 @@ The inbox is the only delivery channel. If a dependency is unavailable, retry th
 
 ## Reporting
 
-Use an ADMIN or AUDITOR session under `/api/v1/reports`. Partner reports require an active link and a permitted site. Times must include a time zone. The interval includes `from` and excludes `to`. Its end cannot be in the future. Use UTC or encode a positive offset with `%2B`.
+Use an ADMIN or AUDITOR session under `/api/v1/reports`. Container and handover reports require an active link and a permitted site. Period statements also support [settlement after revocation](#settlement-after-revocation). Times must include a time zone. The interval includes `from` and excludes `to`. Its end cannot be in the future. Use UTC or encode a positive offset with `%2B`.
 
 ### Period reports
 
@@ -621,7 +700,7 @@ The two controls assume valid transfers from the same initial state. A mismatch 
 
 ## Email verification, recovery and 2FA
 
-With `AUTH_REQUIRE_EMAIL_VERIFICATION=true`, registration returns `verificationRequired: true` until the email is confirmed. The frontend reads the token from its email link fragment and sends `{ token }` to `POST /auth/email-confirmation`. The user then signs in. To request a new link, send `{ email }` to `POST /auth/email-confirmation/request`.
+With `AUTH_REQUIRE_EMAIL_VERIFICATION=true`, registration returns `verificationRequired: true` until the email is confirmed. The frontend reads the token from its email link fragment and sends `{ token }` to `POST /auth/email-confirmation`. The user can sign in once a moderator approves the company. To request a new link, send `{ email }` to `POST /auth/email-confirmation/request`.
 
 To change your email, send `{ email, currentPassword }` to `POST /auth/email-confirmation/change`. The password is required for password accounts. The link goes to the new address. Send its `{ token }` to `POST /auth/email-confirmation/change/confirm`, then sign in again.
 
@@ -634,5 +713,7 @@ With reCAPTCHA configured, send the v3 response in the `recaptcha` header. Use a
 ## Google OAuth
 
 Request `GET /auth/oauth/connect/google` with cookies enabled and navigate to the returned URL. The provider redirects to the backend callback and the backend redirects to `AUTH_FRONTEND_URL/auth/oauth?status=…`. For `signedIn`, read `GET /auth/me` with the cookie. For `twoFactorRequired`, send the email code to `POST /auth/oauth/complete/google` from the same browser. For `verificationRequired`, confirm the email and repeat Google sign-in.
+
+An unknown Google identity returns `registrationRequired` when registration is open. Send `{ organizationName, legalForm, name, phone }` to `POST /auth/oauth/register/google` (reCAPTCHA action `register` if configured). Open the returned URL in the same browser within ten minutes. The callback creates a pending application using the Google email. Handle `pendingReview`, `verificationRequired` and `organizationInactive` without opening a workspace.
 
 To connect Google to an existing account, sign in first and use `POST /auth/oauth/link/google`. Follow the returned URL in the same browser.

@@ -2,6 +2,13 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AccessGuard, PrincipalResolver, RolesGuard } from '@retcon/platform';
+import {
+  ModerationController,
+  ModeratorLoginController,
+} from '../moderation/moderation.controller';
+import { ModerationService } from '../moderation/moderation.service';
+import { ModeratorSessionsService } from '../moderation/moderator-sessions.service';
+import { ModeratorGuard } from '../moderation/moderator.guard';
 import { OrganizationsModule } from '../organizations/organizations.module';
 import { UsersModule } from '../users/users.module';
 import { AuthController } from './auth.controller';
@@ -22,6 +29,7 @@ import { PasswordRecoveryService } from './password-recovery/password-recovery.s
 import { GoogleProvider } from './provider/google.provider';
 import { ProviderController } from './provider/provider.controller';
 import { ProviderService } from './provider/provider.service';
+import { RegistrationService } from './registration.service';
 import { SessionsService } from './sessions.service';
 import { TwoFactorAuthController } from './two-factor-auth/two-factor-auth.controller';
 import { TwoFactorAuthService } from './two-factor-auth/two-factor-auth.service';
@@ -34,6 +42,8 @@ import { TwoFactorAuthService } from './two-factor-auth/two-factor-auth.service'
   ],
   controllers: [
     AuthController,
+    ModeratorLoginController,
+    ModerationController,
     EmailConfirmationController,
     PasswordRecoveryController,
     ProviderController,
@@ -41,6 +51,10 @@ import { TwoFactorAuthService } from './two-factor-auth/two-factor-auth.service'
   ],
   providers: [
     AuthService,
+    RegistrationService,
+    ModerationService,
+    ModeratorSessionsService,
+    ModeratorGuard,
     SessionsService,
     BrowserSessionService,
     ChallengesService,

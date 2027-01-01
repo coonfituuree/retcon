@@ -1,3 +1,4 @@
+import { underReview } from '../organizations/company';
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
@@ -76,7 +77,19 @@ export class UsersService {
     const user = await query.getOne();
     if (!user) return null;
     const organization = await this.organizationsService.findActiveById(user.tenantId, tx);
-    return organization ? user : null;
+    if (!organization) return null;
+    user.organization = organization;
+    return user;
+  }
+
+  // Only verification may run before activation. Never return this account as a login principal.
+  public async findForVerification(id: string, tx: EntityManager): Promise<User | null> {
+    const user = await tx
+      .getRepository(User)
+      .findOne({ where: { id, active: true }, lock: { mode: 'pessimistic_write' } });
+    if (!user || user.emailVerifiedAt) return null;
+    const company = await tx.getRepository(Organization).findOneBy({ id: user.tenantId });
+    return company && (company.active || underReview(company.reviewStatus)) ? user : null;
   }
 
   public async createUserRecord(input: CreateUserRecordInput, tx?: EntityManager): Promise<User> {
@@ -160,17 +173,24 @@ export class UsersService {
   }
 
   public async createUser(actor: Principal, input: CreateUserDto) {
-    const organization = await this.organizationsService.findActiveById(actor.tenantId);
-    if (!organization) throw new ForbiddenException('Organization is inactive');
-
     const passwordHash = await this.hashPassword(input.password);
-    const user = await this.createUserRecord({
-      tenantId: actor.tenantId,
-      email: input.email,
-      passwordHash,
-      role: input.role,
+    return this.db.transaction(async (tx) => {
+      const organization = await tx.getRepository(Organization).findOne({
+        where: { id: actor.tenantId, active: true },
+        lock: { mode: 'pessimistic_read' },
+      });
+      if (!organization) throw new ForbiddenException('Organization is inactive');
+      const user = await this.createUserRecord(
+        {
+          tenantId: actor.tenantId,
+          email: input.email,
+          passwordHash,
+          role: input.role,
+        },
+        tx,
+      );
+      return publicUser(user);
     });
-    return publicUser(user);
   }
 
   public async updateUser(actor: Principal, id: string, input: UpdateUserDto) {
@@ -184,10 +204,11 @@ export class UsersService {
       input.password === undefined ? undefined : await this.hashPassword(input.password);
 
     return this.db.transaction(async (tx) => {
-      await tx.getRepository(Organization).findOne({
-        where: { id: actor.tenantId },
+      const company = await tx.getRepository(Organization).findOne({
+        where: { id: actor.tenantId, active: true },
         lock: { mode: 'pessimistic_write' },
       });
+      if (!company) throw new ForbiddenException('Organization is inactive');
       const users = this.repo(tx);
       const user = await users.findOne({
         where: { id, tenantId: actor.tenantId },

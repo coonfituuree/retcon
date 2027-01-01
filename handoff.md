@@ -8,8 +8,7 @@
 - Each seller can select a supplier, see its delivery contents and track the approaching vehicle. Each supplier sees cargo by recipient across multiple stops and receives used containers back.
 - Record returnable and non-returnable packaging separately. Verify the two-shop example, partner isolation, offline retries and conflict review.
 - Keep Docker stopped unless the user requests startup. Preserve the diploma focus on offline operations and traceable corrections.
-
-- Planned registration requires the applicant’s name, contact details, ИП / ТОО / АО and business name. Save applications for Retcon moderators to contact applicants and activate access. See [company activation](docs/architecture/backend-roadmap.md#company-registration-and-activation).
+- Registration requires the applicant’s name, contact details, ИП / ТОО / АО and business name. Save applications for Retcon moderators to contact applicants and activate access. See [company activation](docs/architecture/backend-roadmap.md#company-registration-and-activation).
 
 ## Decisions
 
@@ -19,7 +18,7 @@
 ## Completed
 
 - Recorded the product extension, delivery sequence and acceptance criteria FUT-29–32. Partner links have API support. Tracking exposes live location updates through the BFF.
-- Inventory has individual movements, QR labels, balances and replay protection. Runtime behavior remains unverified. Company registration with moderator review is planned only.
+- Inventory has individual movements, QR labels, balances and replay protection. Runtime behavior remains unverified. Auth now accepts company applications and records platform moderator decisions for password and Google registration.
 - Commerce stores contract versions, orders and receipt allocations. Orders use one site and integer tiyn. Inventory records physical transfers.
 - Settlements records payments, deposit allocations, manual refunds and adjustments per site and contract version. Supplier admins post operations. Both parties can read statements.
 
@@ -49,10 +48,10 @@
 
 ## Resume point
 
-- The `reporting` branch starts at `3f5f4a8` on `main`. Stage 10 backend code is in place. Build and runtime behavior remain unverified. Stay on the backend, skip tests and leave Docker stopped.
+- `maintenance` includes company activation, local configuration upgrades, offline replay checks and settlement after revocation. Build, type checking and lint passed. Live integration and measurements are pending. Keep Docker stopped and skip tests unless requested.
 
 ## Next steps
 
-1. Implement the [Auth registration and moderator workflow](docs/architecture/backend-roadmap.md#company-registration-and-activation). Allow activation only after contact.
+1. Run the [two-shop procedure](docs/two-shop-acceptance.md) when a live environment is available. Confirm frontend requirements with the maintainer before changing the web client. The current form still needs company details and approval states.
 2. Record the synchronization workload and measured outcomes during evaluation.
 3. Add the companion app. Verify the two-shop scenario across devices.

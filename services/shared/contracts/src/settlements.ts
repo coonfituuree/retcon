@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import type { PartnerAccess } from './partner-links';
 
 export const settlementsGrpc = {
   package: 'retcon.settlements.v1',
@@ -26,6 +27,7 @@ export const settlementActions = [
   'PAYMENT',
   'ALLOCATE',
   'REFUND',
+  'REFUND_ADVANCE',
   'COMPENSATION',
   'ADJUST',
   'RELEASE',
@@ -156,6 +158,7 @@ export interface SettlementTotals {
 }
 
 export interface Statement {
+  linkState: PartnerAccess['state'];
   linkId: string;
   siteId: string;
   contractVersion: number;
@@ -193,6 +196,7 @@ export interface BillingDelivery {
 }
 
 export interface BillingBatch {
+  linkState: PartnerAccess['state'];
   supplierId: string;
   sellerId: string;
   deliveries: BillingDelivery[];

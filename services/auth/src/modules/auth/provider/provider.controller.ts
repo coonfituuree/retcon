@@ -1,3 +1,5 @@
+import { CompanyDto } from '../dto/company.dto';
+import { Recaptcha } from '../guards/recaptcha.guard';
 import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -13,6 +15,16 @@ import { ProviderService } from './provider.service';
 @Controller('auth/oauth')
 export class ProviderController {
   public constructor(private readonly providers: ProviderService) {}
+
+  @Public()
+  @UseGuards(AuthProviderGuard)
+  @Post('register/:provider')
+  @Throttle({ default: { limit: 5 } })
+  @Recaptcha('register')
+  @HttpCode(200)
+  public register(@Req() request: Request, @Body() body: CompanyDto) {
+    return this.providers.startRegistration(request, body);
+  }
 
   @Public()
   @UseGuards(AuthProviderGuard)

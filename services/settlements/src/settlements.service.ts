@@ -13,7 +13,7 @@ import type {
 import { DataSource, QueryFailedError } from 'typeorm';
 import type { EntityManager } from 'typeorm';
 import { delivery, Ledger } from './ledger';
-import { command, fail, query, scope } from './rules';
+import { checkPosting, command, fail, missing, query, scope } from './rules';
 import { SettlementsSources } from './settlements-sources';
 
 function duplicate(): never {
@@ -36,10 +36,13 @@ export class SettlementsService {
     actor: WorkspacePrincipal,
     raw: SettlementScope,
   ): Promise<ReportJournal> {
-    return this.withAccount(actor, scope(raw), async (tx, key) => {
+    return this.withAccount(actor, scope(raw), async (tx, key, access) => {
       // Synchronize commerce first and read entries and control totals under the account lock.
       const ledger = await this.load(tx, actor, key);
-      const page = ledger.statement({ ...key, view: 'ENTRIES', page: 1, limit: 2000 });
+      const page = ledger.statement(
+        { ...key, view: 'ENTRIES', page: 1, limit: 2000 },
+        access.linkState,
+      );
       if (
         page.total > page.entries.length ||
         Buffer.byteLength(JSON.stringify(page.entries)) > 3000000
@@ -55,9 +58,9 @@ export class SettlementsService {
 
   public async statement(actor: WorkspacePrincipal, raw: SettlementQuery): Promise<Statement> {
     const q = query(raw);
-    return this.withAccount(actor, scope(q), async (tx, key) => {
+    return this.withAccount(actor, scope(q), async (tx, key, access) => {
       const ledger = await this.load(tx, actor, key);
-      return ledger.statement(q);
+      return ledger.statement(q, access.linkState);
     });
   }
 
@@ -67,7 +70,7 @@ export class SettlementsService {
     return this.withAccount(
       actor,
       scope(c),
-      async (tx, key, supplierId) => {
+      async (tx, key, { supplierId, linkState }) => {
         const [prior] = await tx.query<{ matches: boolean; entry: SettlementEntry }[]>(
           `
       SELECT actor_id=$3 AND request=$4::jsonb AS matches,entry FROM settlement_entries
@@ -78,6 +81,7 @@ export class SettlementsService {
           if (!prior.matches) duplicate();
           return prior.entry;
         }
+        checkPosting(c, linkState);
         const ledger = await this.load(tx, actor, key);
         const entry = ledger.post(c);
         await tx.query(
@@ -143,7 +147,11 @@ export class SettlementsService {
   private async withAccount<T>(
     actor: WorkspacePrincipal,
     key: SettlementScope,
-    run: (tx: EntityManager, key: SettlementScope, supplierId: string) => Promise<T>,
+    run: (
+      tx: EntityManager,
+      key: SettlementScope,
+      access: { supplierId: string; linkState: Statement['linkState'] },
+    ) => Promise<T>,
     write = false,
   ): Promise<T> {
     const params = [key.linkId, key.siteId, key.contractVersion];
@@ -160,8 +168,24 @@ export class SettlementsService {
          WHERE link_id=$1 AND site_id=$2 AND contract_version=$3 AND delivery_position IS NOT NULL`,
             params,
           );
-          // Commerce checks the active Registry link, site and contract even for an empty page or replay.
+          // Commerce verifies membership and the original site scope on every page, including replays.
           const page = await this.sources.billing(actor, { ...key, after: cursor!.position });
+          if (
+            !['ACTIVE', 'REVOKED'].includes(page.linkState) ||
+            ![page.supplierId, page.sellerId].includes(actor.tenantId)
+          )
+            missing();
+          if (page.linkState === 'REVOKED') {
+            if (actor.role === 'OPERATOR') missing();
+            // Do not open an empty account against a terminated contract.
+            if (cursor!.position === '0' && !page.deliveries.length) {
+              const [prior] = await tx.query<{ id: string }[]>(
+                'SELECT id FROM settlement_entries WHERE link_id=$1 AND site_id=$2 AND contract_version=$3 LIMIT 1',
+                params,
+              );
+              if (!prior) missing();
+            }
+          }
           if (write && actor.tenantId !== page.supplierId)
             fail(status.PERMISSION_DENIED, 'Supplier required');
           for (const event of page.deliveries) {
@@ -174,7 +198,7 @@ export class SettlementsService {
             );
           }
           if (page.more) return null;
-          return { value: await run(tx, key, page.supplierId) };
+          return { value: await run(tx, key, page) };
         });
         if (result) return result.value;
       } while (Date.now() < deadline);

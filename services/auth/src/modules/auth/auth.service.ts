@@ -1,15 +1,10 @@
 import { randomBytes } from 'node:crypto';
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Principal } from '@retcon/contracts';
 import { compare, hash } from 'bcrypt';
 import { DataSource } from 'typeorm';
-import { OrganizationsService } from '../organizations/organizations.service';
+import { underReview } from '../organizations/company';
 import { User } from '../users/entities/user.entity';
 import { UsersService } from '../users/users.service';
 import type { ChangePasswordDto } from './dto/change-password.dto';
@@ -17,6 +12,7 @@ import type { LoginDto } from './dto/login.dto';
 import type { RegisterDto } from './dto/register.dto';
 import { EmailConfirmationService } from './email-confirmation/email-confirmation.service';
 import { AuthChallenge } from './entities/auth-challenge.entity';
+import { RegistrationService } from './registration.service';
 import { SessionsService } from './sessions.service';
 import type { SessionMeta } from './sessions.service';
 import { TwoFactorAuthService } from './two-factor-auth/two-factor-auth.service';
@@ -27,9 +23,9 @@ export class AuthService {
 
   public constructor(
     private readonly db: DataSource,
-    private readonly config: ConfigService,
+    config: ConfigService,
     private readonly users: UsersService,
-    private readonly organizations: OrganizationsService,
+    private readonly registration: RegistrationService,
     private readonly sessions: SessionsService,
     private readonly email: EmailConfirmationService,
     private readonly twoFactor: TwoFactorAuthService,
@@ -40,39 +36,37 @@ export class AuthService {
     );
   }
 
-  public async register(input: RegisterDto, meta: SessionMeta) {
-    if (!this.config.getOrThrow<boolean>('auth.registrationEnabled')) {
-      throw new ForbiddenException('Registration disabled');
-    }
+  public async register(input: RegisterDto) {
+    this.registration.requireOpen();
     const passwordHash = await this.users.hashPassword(input.password);
-    const result = await this.db.transaction(async (tx) => {
-      const organization = await this.organizations.createOrganization(input.organizationName, tx);
-      const user = await this.users.createUserRecord(
-        {
-          tenantId: organization.id,
-          email: input.email,
-          passwordHash,
-          role: 'ADMIN',
-          displayName: input.name,
-        },
-        tx,
-      );
-      if (user.emailConfirmationRequired) return { user };
-      return this.sessions.createSession(tx, user, meta);
-    });
-
-    if ('user' in result) {
-      await this.email.sendVerification(result.user);
-      return { response: { verificationRequired: true } };
-    }
-    return result;
+    const user = await this.db.transaction((tx) =>
+      this.registration.submit(tx, input, { email: input.email, passwordHash }),
+    );
+    if (user.emailConfirmationRequired) await this.email.sendVerification(user);
+    return {
+      applicationId: user.tenantId,
+      status: 'PENDING',
+      verificationRequired: user.emailConfirmationRequired,
+    };
   }
 
   public async login(input: LoginDto, meta: SessionMeta) {
     const user = await this.users.findByEmailForAuth(input.email);
     const valid = await compare(input.password, user?.passwordHash ?? (await this.dummyHash));
-    if (!user?.passwordHash || !user.active || !user.organization?.active || !valid) {
+    if (!user?.passwordHash || !user.active || !user.organization || !valid) {
       throw new UnauthorizedException('Invalid credentials');
+    }
+    if (!user.organization.active) {
+      return {
+        response: {
+          applicationId: user.tenantId,
+          status: user.organization.reviewStatus,
+          verificationRequired:
+            underReview(user.organization.reviewStatus) &&
+            user.emailConfirmationRequired &&
+            !user.emailVerifiedAt,
+        },
+      };
     }
     if (user.emailConfirmationRequired && !user.emailVerifiedAt) {
       await this.email.sendVerification(user);

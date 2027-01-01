@@ -434,8 +434,7 @@ export class CommerceService {
       siteId = id(q.siteId);
     numberIn(q.contractVersion, 1, 2147483647);
     check(/^(0|[1-9][0-9]{0,18})$/.test(q.after) && BigInt(q.after) <= 9223372036854775807n);
-    const scope = await this.sources.scope(actor, linkId);
-    site(scope, siteId);
+    const scope = await this.sources.billingScope(actor, linkId, siteId);
     const [exists] = await this.db.query<{ version: number }[]>(
       'SELECT version FROM commerce_contracts WHERE link_id=$1 AND version=$2',
       [linkId, q.contractVersion],
@@ -473,8 +472,9 @@ export class CommerceService {
       };
     });
     return {
-      supplierId: scope.link.supplierId,
-      sellerId: scope.link.sellerId,
+      supplierId: scope.supplierId,
+      sellerId: scope.sellerId,
+      linkState: scope.state,
       deliveries,
       more: rows.length > 20,
     };

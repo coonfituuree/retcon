@@ -18,7 +18,7 @@ export class EmailConfirmationService {
   public async request(email: string) {
     this.mail.requireConfigured();
     const user = await this.users.findByEmailForAuth(email);
-    if (user?.active && user.organization?.active && !user.emailVerifiedAt) {
+    if (user?.active && !user.emailVerifiedAt) {
       await this.sendVerification(user);
     }
   }

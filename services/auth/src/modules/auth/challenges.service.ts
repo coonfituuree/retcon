@@ -30,7 +30,10 @@ export class ChallengesService {
     const key = { userId: user.id, type };
 
     const issued = await this.db.transaction(async (tx) => {
-      const current = await this.users.findActiveForAuth(user.id, tx);
+      const current =
+        type === 'EMAIL_VERIFICATION'
+          ? await this.users.findForVerification(user.id, tx)
+          : await this.users.findActiveForAuth(user.id, tx);
       if (!current || current.securityVersion !== user.securityVersion) return false;
 
       const repo = tx.getRepository(AuthChallenge);
@@ -81,7 +84,11 @@ export class ChallengesService {
       const repo = tx.getRepository(AuthChallenge);
       const where = { type, tokenHash: hash, expiresAt: MoreThan(new Date()) };
       const challenge = await repo.findOneBy(where);
-      const user = challenge && (await this.users.findActiveForAuth(challenge.userId, tx));
+      const user =
+        challenge &&
+        (type === 'EMAIL_VERIFICATION'
+          ? await this.users.findForVerification(challenge.userId, tx)
+          : await this.users.findActiveForAuth(challenge.userId, tx));
       if (!user || (type !== 'EMAIL_CHANGE' && user.email !== challenge.email)) {
         throw new BadRequestException('Invalid or expired email token');
       }

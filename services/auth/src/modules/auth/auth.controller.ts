@@ -37,13 +37,12 @@ export class AuthController {
 
   @Public()
   @Post('register')
+  @HttpCode(202)
   @Recaptcha('register')
   @Throttle({ default: { limit: 5 } })
   public async register(@Body() body: RegisterDto, @Req() request: Request) {
     if (request.get('origin') !== undefined) this.browser.assertOrigin(request);
-    const result = await this.auth.register(body, requestSessionMeta(request));
-    if ('sessionId' in result) await this.browser.establish(request, result.sessionId);
-    return result.response;
+    return this.auth.register(body);
   }
 
   @Public()

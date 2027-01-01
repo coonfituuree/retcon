@@ -58,3 +58,19 @@ export interface PartnerLinkPage {
   limit: number;
   total: number;
 }
+
+// Internal authorization facts. No live directory data is shared after termination.
+export const maxAccessLinks = 200;
+export interface PartnerAccessRequest {
+  linkIds: string[];
+}
+export interface PartnerAccess {
+  linkId: string;
+  supplierId: string;
+  sellerId: string;
+  state: 'ACTIVE' | 'REVOKED';
+  siteIds: string[];
+}
+export interface PartnerAccessPage {
+  items: PartnerAccess[];
+}

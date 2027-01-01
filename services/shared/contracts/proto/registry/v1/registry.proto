@@ -10,9 +10,22 @@ service RegistryService {
   rpc InvitePartner (InvitePartnerRequest) returns (PartnerLink);
   rpc ChangePartnerLink (ChangePartnerLinkRequest) returns (PartnerLink);
   rpc ListPartnerLinks (ListPartnerLinksRequest) returns (PartnerLinkPage);
+  rpc GetPartnerAccess (PartnerAccessRequest) returns (PartnerAccessPage);
   rpc GetPartnerLink (GetPartnerLinkRequest) returns (PartnerLinkDetails);
   rpc Check (HealthRequest) returns (HealthReply);
 }
+
+message PartnerAccessRequest { repeated string link_ids = 1; }
+
+message PartnerAccess {
+  string link_id = 1;
+  string supplier_id = 2;
+  string seller_id = 3;
+  string state = 4;
+  repeated string site_ids = 5;
+}
+
+message PartnerAccessPage { repeated PartnerAccess items = 1; }
 
 message InvitePartnerRequest {
   string seller_id = 1;

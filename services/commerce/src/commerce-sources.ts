@@ -17,6 +17,8 @@ import type {
   GetPartnerLinkRequest,
   InventoryReceipt,
   PartnerLinkDetails,
+  PartnerAccessRequest,
+  PartnerAccessPage,
   ReceiptQuery,
   RegistryEntry,
   WorkspacePrincipal,
@@ -30,6 +32,7 @@ export const REGISTRY = Symbol('Commerce directory');
 export const INVENTORY = Symbol('Commerce receipts');
 type Read<I, O> = (input: I, metadata: Metadata, options: CallOptions) => Observable<O>;
 interface Directory {
+  getPartnerAccess: Read<PartnerAccessRequest, PartnerAccessPage>;
   getPartnerLink: Read<GetPartnerLinkRequest, PartnerLinkDetails>;
   getEntry: Read<EntryKey, RegistryEntry>;
 }
@@ -73,6 +76,20 @@ export class CommerceSources implements OnModuleInit {
       if (code === status.INVALID_ARGUMENT) fail(status.INVALID_ARGUMENT, 'Invalid reference');
       fail(status.UNAVAILABLE, 'Commerce dependency unavailable');
     }
+  }
+
+  public async billingScope(actor: WorkspacePrincipal, linkId: string, siteId: string) {
+    const { items } = await this.read(actor, this.directory.getPartnerAccess, {
+      linkIds: [linkId],
+    });
+    const grant = items.find((l) => l.linkId === linkId && l.siteIds.includes(siteId));
+    if (
+      !grant ||
+      ![grant.supplierId, grant.sellerId].includes(actor.tenantId) ||
+      !(grant.state === 'ACTIVE' || (grant.state === 'REVOKED' && actor.role !== 'OPERATOR'))
+    )
+      missing();
+    return grant;
   }
 
   public async scope(actor: WorkspacePrincipal, linkId: string) {

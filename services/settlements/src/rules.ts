@@ -74,9 +74,10 @@ export function command(raw: SettlementCommand): SettlementCommand {
     check(raw.purpose !== undefined && paymentPurposes.includes(raw.purpose));
     c.purpose = raw.purpose;
   } else check(raw.purpose === undefined);
-  if (action === 'PAYMENT' || action === 'REFUND') c.reference = text(raw.reference, 120);
+  if (action === 'PAYMENT' || action === 'REFUND' || action === 'REFUND_ADVANCE')
+    c.reference = text(raw.reference, 120);
   else check(raw.reference === undefined);
-  if (action === 'ALLOCATE') {
+  if (action === 'ALLOCATE' || action === 'REFUND_ADVANCE') {
     check(raw.paymentId !== undefined);
     c.paymentId = id(raw.paymentId);
   } else check(raw.paymentId === undefined);
@@ -85,8 +86,25 @@ export function command(raw: SettlementCommand): SettlementCommand {
     c.targetId = id(raw.targetId);
     c.reason = text(raw.reason, 500);
   } else check(raw.reason === undefined && raw.targetId === undefined);
-  if (['PAYMENT', 'COMPENSATION', 'ADJUST', 'OFFSET'].includes(action))
+  if (['PAYMENT', 'COMPENSATION', 'ADJUST', 'OFFSET', 'REFUND_ADVANCE'].includes(action))
     c.amountMinor = amount(raw.amountMinor, action === 'ADJUST');
   else check(raw.amountMinor === undefined);
   return c;
+}
+
+// Check only new commands. An exact replay retains the original posting.
+export function checkPosting(c: SettlementCommand, state: 'ACTIVE' | 'REVOKED') {
+  if (state === 'ACTIVE') {
+    requireBalance(c.action !== 'REFUND_ADVANCE');
+    return;
+  }
+  // Closing partners can pay existing charges but cannot create new advances.
+  if (c.action === 'PAYMENT') {
+    requireBalance(
+      c.purpose === 'CHARGE' &&
+        c.allocations.reduce((sum, row) => sum + BigInt(row.amountMinor), 0n) ===
+          BigInt(c.amountMinor!),
+    );
+  }
+  if (c.action === 'ADJUST') requireBalance(BigInt(c.amountMinor!) < 0n);
 }

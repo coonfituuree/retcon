@@ -53,7 +53,7 @@ docker compose ps
 docker compose logs -f auth
 ```
 
-I need Node.js >=22.14, pnpm 10.34.x and a running Docker installation with Compose v2. Setup generates random database, Redis, session and RPC secrets and a 3072-bit RSA key pair in .secrets. It preserves existing values and appends missing backend integration settings to an existing .env. Neither .env nor private keys belong in Git or the image.
+I need Node.js >=22.14, pnpm 10.34.x and a running Docker installation with Compose v2. Setup generates random database, Redis, session and RPC secrets and a 3072-bit RSA key pair in .secrets. It fills missing keys from `.env.example`, including Auth, HTTP and database settings. It keeps configured values and reuses the existing password when completing a connection URL. On Linux it sets `.env` permissions to 600. Before replacing template placeholders or a development session secret shorter than 32 characters it saves the previous file under `.secrets/env-before-upgrade-*`. A new session secret requires a fresh browser login. Neither .env nor private keys belong in Git or the image.
 
 The gateway exposes http://localhost:8080/api/v1. Auth uses `retcon_auth` on `localhost:5433`. Registry uses `retcon_registry` on `localhost:5434`. Inventory uses `retcon_inventory` on `localhost:5435`. Commerce uses `retcon_commerce` on `localhost:5436`. Settlements uses `retcon_settlements` on `localhost:5437`. Logistics uses `retcon_logistics` on `localhost:5438`. Tracking uses `retcon_tracking` on `localhost:5439`. Documents uses `retcon_documents` on `localhost:5440`. Notifications uses `retcon_notifications` on `localhost:5441`. Each database user has the same name as its database. I stop with pnpm down, which preserves the volume. Changing an environment password does not rotate an already initialized PostgreSQL user's password.
 
@@ -181,6 +181,20 @@ RedisService owns the node-redis client. It connects during Nest initialization,
 Express sessions use connect-redis. Credential sign-in and successful Google sign-in regenerate the session ID and set the Redis-backed cookie. Logout revokes the SQL session and removes the browser cookie. AccessGuard resolves the current session, user, organization and role for cookies and JWTs. RolesGuard applies route-specific role rules. Cookie-authenticated writes require an Origin from CORS_ORIGINS.
 
 SESSION_MAX_AGE accepts durations such as 7d and sets a fixed Redis lifetime. A blank SESSION_DOMAIN creates a host-only cookie. Local HTTP uses SESSION_SECURE=false. Production requires HTTPS, secure and HttpOnly cookies and a trusted proxy that reports the request scheme. Cross-origin browser calls use credentials: "include". For a frontend on a separate site, use SESSION_SAME_SITE=none with HTTPS. For Swagger writes on localhost, include the Swagger origin in CORS_ORIGINS.
+
+## Platform moderators
+
+Let Auth apply its migrations before creating the first moderator. Run these commands from `services/` in a private terminal using the intended `AUTH_DATABASE_URL`. Choose a dedicated platform address.
+
+```sh
+pnpm moderator create reviewer@example.test
+```
+
+Save the generated password in a password manager. The command displays it once. For a running Compose installation, the equivalent command is `docker compose exec auth node scripts/moderator.mjs create reviewer@example.test`.
+
+Use `pnpm moderator disable reviewer@example.test` to block login. Use `pnpm moderator rotate reviewer@example.test` to generate a new password and enable the account again. Both operations invalidate all its bearer tokens. See the [review procedure](../prototype/api.md#company-moderation).
+
+Back up the Auth database before upgrading. The migration preserves existing access decisions as ACTIVE or SUSPENDED and clears outstanding sessions and challenges for inactive companies. Legacy entries have source LEGACY and no submitted application or legal form. New companies start in PENDING. Deploy the new registration form and response handling with Auth. Reverting this migration requires restoring a backup.
 
 ## Email, Google OAuth and reCAPTCHA
 

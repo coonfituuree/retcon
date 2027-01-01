@@ -151,6 +151,12 @@ export class Ledger {
         }
         break;
       }
+      case 'REFUND_ADVANCE': {
+        const payment = get(this.payments, entry.paymentId!);
+        payment.availableMinor = subtract(payment.availableMinor, amount);
+        if (posting) entry.purpose = payment.purpose;
+        break;
+      }
       case 'REFUND':
         for (const { targetId, amountMinor } of entry.allocations) {
           const deposit = get(this.deposits, targetId);
@@ -263,10 +269,11 @@ export class Ledger {
     return t;
   }
 
-  public statement(q: SettlementQuery): Statement {
+  public statement(q: SettlementQuery, linkState: Statement['linkState']): Statement {
     const { view, page, limit } = q;
     const result: Statement = {
       ...scope(q),
+      linkState,
       currency: 'KZT',
       totals: this.totals(),
       view,

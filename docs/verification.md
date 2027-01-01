@@ -15,8 +15,8 @@ pnpm audit --prod
 
 | ID   | My manual scenario                                                                    | Expected outcome                                                                      |
 | ---- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| V-01 | Register with valid input, duplicate email and disabled registration                  | Transactional creation, no partial duplicates, forbidden action when disabled         |
-| V-02 | Login with valid, incorrect and inactive credentials                                  | Correct session or generic failure; no secret exposure                                |
+| V-01 | Register with valid input, duplicate email and disabled registration                  | One pending application, no session, no duplicates, disabled registration rejected    |
+| V-02 | Login with valid, incorrect and inactive credentials                                  | Active users sign in, pending applicants see status, bad credentials fail             |
 | V-03 | Call protected API with valid, expired and invalid JWT                                | Valid access or 401                                                                   |
 | V-04 | Rotate refresh, reuse old token, attempt concurrent refresh                           | Single-use rotation and family revocation on replay                                   |
 | V-05 | Logout and attempt another refresh                                                    | Session cookie, JWT and refresh are denied                                            |
@@ -30,6 +30,10 @@ pnpm audit --prod
 | V-13 | Read the profile with a cookie and send a write from an unlisted Origin               | Profile succeeds, the cross-origin write receives 403                                 |
 | V-14 | Apply migrations to a fresh database and an existing Auth database                    | Both reach the same schema and the existing account can sign in                       |
 | V-15 | Read the workspace through BFF, then request another organization or delay the RPC    | Authorized read succeeds, foreign organization returns 403 and a deadline returns 504 |
+
+For V-01, cover both password and Google registration. Try a tenant ADMIN token on the moderation routes, approval before contact, a repeated decision and two concurrent reviews. Suspend an active organization and confirm its existing cookie and refresh token remain invalid after restoration.
+
+For cross-service acceptance I use the [two-shop procedure](two-shop-acceptance.md). It covers delivery isolation, the return of disputed crates, offline retries and settlement after revocation.
 
 For a live run I record the commit SHA, date, environment, inputs, observed responses and unresolved issues without publishing secrets. Build success does not establish transactional or concurrent behavior. I do not report user interviews, supervisor approval or performance results without their records.
 

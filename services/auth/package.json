@@ -4,7 +4,8 @@
   "private": true,
   "main": "dist/main.js",
   "files": [
-    "dist"
+    "dist",
+    "scripts/moderator.mjs"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
